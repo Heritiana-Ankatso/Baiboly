@@ -684,6 +684,12 @@
     <string name="finder_words">Mots en commun : %1$s</string>
     <string name="finder_read">Lire</string>
     <string name="finder_chapter">Tout le chapitre</string>
+    <string name="finder_ask">Une question pour affiner : quel genre de passage était-ce ?</string>
+    <string name="finder_asked">Les passages de ce genre viennent en premier. Rien n’est masqué.</string>
+    <string name="finder_ask_story">Un récit ou un événement</string>
+    <string name="finder_ask_teaching">Un enseignement ou une instruction</string>
+    <string name="finder_ask_poem">Un poème, une prière ou une prophétie</string>
+    <string name="finder_ask_all">Je ne sais pas / tout afficher</string>
     <string name="pack_finder">Retrouver un passage (index)</string>
     <string name="pack_finder_note">Recherche par le sens pour les descriptions en anglais ; les mots fonctionnent dans toutes les langues</string>
 </resources>

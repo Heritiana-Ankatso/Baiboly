@@ -701,6 +701,12 @@
     <string name="finder_words">Words in common: %1$s</string>
     <string name="finder_read">Read</string>
     <string name="finder_chapter">Whole chapter</string>
+    <string name="finder_ask">One question to narrow it down: what kind of passage was it?</string>
+    <string name="finder_asked">Passages of that kind come first. Nothing is hidden.</string>
+    <string name="finder_ask_story">A story or event</string>
+    <string name="finder_ask_teaching">A teaching or instruction</string>
+    <string name="finder_ask_poem">A poem, prayer or prophecy</string>
+    <string name="finder_ask_all">Not sure / show all</string>
     <string name="pack_finder">Find a passage (index)</string>
     <string name="pack_finder_note">Meaning search for English descriptions; words work in every language</string>
 </resources>

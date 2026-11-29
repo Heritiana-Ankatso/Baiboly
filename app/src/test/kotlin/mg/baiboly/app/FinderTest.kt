@@ -1,8 +1,12 @@
 package mg.baiboly.app
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import mg.baiboly.core.finder.Clarifier
+import mg.baiboly.core.finder.ClarifyChoice
 import mg.baiboly.core.finder.MatchTier
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -12,6 +16,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -66,5 +72,55 @@ class FinderTest {
         rule.runOnUiThread { vm.searchTranslation = "bsb" }
         val none = find("God helps those who help themselves")
         assertTrue(none.none { it.result.tier == MatchTier.Direct }, none.take(3).map { it.result.passage.shortLabel("en") + " " + it.result.tier }.toString())
+    }
+
+    @Test fun oneQuestionWhenTheCandidatesDisagreeAndTheAnswerOnlyReorders() {
+        settle { vm.chapter != null }
+        assumeTrue("this build offers no finder pack", vm.finderPack != null)
+        rule.runOnUiThread { vm.changeFinder(true); vm.searchTranslation = "bsb" }
+        settle { vm.finderActive }
+
+        // a clear story: a direct match, so nothing is asked
+        find("Where is the story about a man who climbed a tree to see Jesus?")
+        assertTrue(vm.finderResults.any { it.result.tier == MatchTier.Direct })
+        assertNull(vm.finderQuestion, "no question when a direct match exists")
+
+        // the conversion of Saul: no direct match, and the candidates are of several kinds (Acts is the expected one)
+        val before = find("A persecutor is struck blind on the road to Damascus.")
+        val q = vm.finderQuestion
+        assertTrue(before.none { it.result.tier == MatchTier.Direct })
+        assertNotNull(q, "candidates of different kinds: one question")
+        assertTrue(ClarifyChoice.Story in q.options && q.options.size in 2..3)
+        assertFalse(vm.finderAnswered)
+        val acts = { l: List<AppViewModel.FinderHit> -> l.indexOfFirst { it.result.passage.book == 44 } }
+        assertTrue(acts(before) >= 0, "Acts is among the candidates")
+
+        // the card is on the Search page; tapping "A story or event" answers it, moves the stories up, removes nothing
+        rule.runOnUiThread { vm.screen = Screen.Search; vm.finderMode = true }
+        settle()
+        rule.onNodeWithTag("finder-question", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("finder-ask:All", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("finder-ask:Story", useUnmergedTree = true).performClick()
+        settle()
+        assertEquals(ClarifyChoice.Story, vm.finderChoice)
+        assertTrue(vm.finderAnswered)
+        assertEquals(before.map { it.result.passage }.toSet(), vm.finderResults.map { it.result.passage }.toSet())
+        assertTrue(acts(vm.finderResults) <= acts(before), "the story moves up, not down")
+
+        // a wrong answer costs a few places, never a result
+        rule.runOnUiThread { vm.answerFinder(ClarifyChoice.Poem) }
+        settle()
+        assertEquals(before.size, vm.finderResults.size)
+        assertTrue(acts(vm.finderResults) <= acts(before) + Clarifier.BOOST)
+
+        // "not sure / show all": the finder's own order again
+        rule.runOnUiThread { vm.answerFinder(null) }
+        settle()
+        assertEquals(before.map { it.result.passage }, vm.finderResults.map { it.result.passage })
+        assertTrue(vm.finderAnswered && vm.finderChoice == null)
+
+        // a new search starts afresh
+        find("Where is the story about a man who climbed a tree to see Jesus?")
+        assertFalse(vm.finderAnswered)
     }
 }
