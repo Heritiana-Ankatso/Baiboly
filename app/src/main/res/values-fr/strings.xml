@@ -664,4 +664,24 @@
     <string name="part_benediction">Bénédiction</string>
     <string name="part_other">Autre partie…</string>
     <string name="part_name">Nom de la partie</string>
+    <string name="finder_setting">Retrouver un passage</string>
+    <string name="finder_setting_hint">Décrivez un passage dont vous vous souvenez à moitié et recevez des suggestions. Demande un téléchargement d’environ 17 Mo ; la recherche par le sens lit l’anglais, les mots fonctionnent dans tous les textes.</string>
+    <string name="finder_mode_words">Mots</string>
+    <string name="finder_mode_find">Retrouver un passage</string>
+    <string name="finder_hint">Décrivez ce dont vous vous souvenez : une histoire, une parole, une idée…</string>
+    <string name="finder_go">Chercher</string>
+    <string name="finder_none">Rien trouvé. Essayez d’autres mots.</string>
+    <string name="finder_working">Recherche…</string>
+    <string name="finder_failed">L’index n’a pas pu être lu. Retirez-le dans Réglages › Téléchargements et téléchargez-le de nouveau.</string>
+    <string name="finder_intro">Des pistes pour chercher : les mots affichés sont lus dans la Bible.</string>
+    <string name="finder_words_only">Recherche par les mots seulement : la recherche par le sens lit l’anglais.</string>
+    <string name="tier_direct">Correspondance directe</string>
+    <string name="tier_possible">Correspondance possible</string>
+    <string name="tier_related">Passage apparenté</string>
+    <string name="finder_meaning">Sens proche</string>
+    <string name="finder_words">Mots en commun : %1$s</string>
+    <string name="finder_read">Lire</string>
+    <string name="finder_chapter">Tout le chapitre</string>
+    <string name="pack_finder">Retrouver un passage (index)</string>
+    <string name="pack_finder_note">Recherche par le sens pour les descriptions en anglais ; les mots fonctionnent dans toutes les langues</string>
 </resources>

@@ -154,7 +154,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     /** What to do once a download asked for from a menu is finished. */
-    enum class AfterDownload { Nothing, Read, MakeDefault, Search }
+    enum class AfterDownload { Nothing, Read, MakeDefault, Search, Finder }
 
     /** The download waiting for the user's yes (the confirmation dialog). */
     var confirmDownload by mutableStateOf<Pair<Pack, AfterDownload>?>(null)
@@ -193,6 +193,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun packTitle(p: Pack): String = when (p.kind) {
         "text" -> translations.firstOrNull { it.id == p.id }?.name ?: p.title
         "commentary" -> mg.baiboly.data.CommentaryRepository.KNOWN.firstOrNull { it.id == p.id }?.title ?: p.title
+        "finder" -> str(R.string.pack_finder)
         else -> str(R.string.pack_original)
     }
 
@@ -226,6 +227,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             packStates = withContext(io) { readPackStates() }
             result.onSuccess {
                 message = str(R.string.pack_ready, title)
+                if (p.kind == "finder" && then == AfterDownload.Finder) changeFinder(true)
                 if (p.kind == "text") when (then) {
                     AfterDownload.Read -> setTranslation(p.id)
                     AfterDownload.MakeDefault -> setDefaultTranslation(p.id)
@@ -264,6 +266,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (searchTranslation == p.id) searchTranslation = BibleRepository.PRIMARY
             if (translationId == p.id) { translationId = BibleRepository.PRIMARY; chapter = null }
         }
+        if (p.kind == "finder") { finderEnabled = false; finderMode = false; finderResults = emptyList(); finder.unload(); prefs.edit().putBoolean("finder", false).apply() }
         val title = packTitle(p)
         viewModelScope.launch {
             packStates = withContext(io) { dbs.remove(p.file); readPackStates() }
@@ -1543,6 +1546,80 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ------------------------------------------------------------ Find a passage
+
+    val finder = mg.baiboly.data.FinderRepository(dbs)
+
+    /** The optional download (the index and the model), when this build offers it. */
+    val finderPack: Pack? get() = allPacks.firstOrNull { it.kind == "finder" }
+
+    val finderAvailable: Boolean get() = finderPack?.let { packState(it) != PackState.NotInstalled } ?: false
+
+    /** Settings › Reading aids › Find a passage. Off by default: it needs a download. */
+    var finderEnabled by mutableStateOf(prefs.getBoolean("finder", false))
+        private set
+
+    val finderActive: Boolean get() = finderEnabled && finderAvailable
+
+    /** Switching it on asks for the download first (the dialog shows its size). */
+    fun changeFinder(on: Boolean) {
+        if (on && !finderAvailable) { finderPack?.let { requestDownload(it, AfterDownload.Finder) }; return }
+        finderEnabled = on
+        prefs.edit().putBoolean("finder", on).apply()
+        if (!on) { finderMode = false; finderResults = emptyList(); finder.unload() }
+    }
+
+    /** The Search page shows the description box instead of the words box. */
+    var finderMode by mutableStateOf(false)
+    var finderQuery by mutableStateOf("")
+    var finderResults by mutableStateOf<List<FinderHit>>(emptyList())
+        private set
+    var finderState by mutableStateOf(FinderState.Idle)
+        private set
+    /** The description was searched by its words alone (the meaning search reads English). */
+    var finderWordsOnly by mutableStateOf(false)
+        private set
+    private var finderJob: Job? = null
+
+    enum class FinderState { Idle, Working, Done, Failed }
+
+    /** A passage found: its words come from the Bible being searched, never from the model. */
+    data class FinderHit(val result: mg.baiboly.core.finder.FinderResult, val text: String, val more: Boolean)
+
+    fun findPassage(q: String) {
+        finderQuery = q
+        finderJob?.cancel()
+        if (q.isBlank()) { finderResults = emptyList(); finderState = FinderState.Idle; return }
+        finderState = FinderState.Working
+        val translation = if (isAvailable(searchTranslation)) searchTranslation else BibleRepository.PRIMARY
+        finderJob = viewModelScope.launch {
+            val outcome = withContext(io) {
+                runCatching {
+                    val model = finder.load()
+                    val english = mg.baiboly.core.finder.QueryLanguage.guess(q) == "en"
+                    val vector = if (english) model.encoder.encode(q) else null
+                    val hits = model.engine.search(vector, bible.lexicalHits(translation, q), 10)
+                    english to hits.map { r ->
+                        val p = r.passage
+                        val last = minOf(p.verseEnd, p.verseStart + 5)
+                        val text = bible.verses(translation, p.book, p.chapter, p.verseStart, last)
+                            .joinToString(" ") { "${it.verse} ${it.text}" }
+                        FinderHit(r, text, p.verseEnd > last)
+                    }
+                }
+            }
+            outcome.onSuccess { (english, hits) -> finderWordsOnly = !english; finderResults = hits; finderState = FinderState.Done }
+                .onFailure { if (it !is kotlinx.coroutines.CancellationException) finderState = FinderState.Failed }
+        }
+    }
+
+    /** Opens a passage that was found, in the Bible it was found in. */
+    fun openFound(p: Passage, wholeChapter: Boolean = false) {
+        val tr = if (isAvailable(searchTranslation)) searchTranslation else BibleRepository.PRIMARY
+        if (translationId != tr) setTranslation(tr)
+        if (wholeChapter) openChapter(p.book, p.chapter) else openPassage(p)
+    }
+
     // ------------------------------------------------------------ study (α)
 
     suspend fun studyVerse(book: Int, chapter: Int, verse: Int): VerseStudy =
@@ -1633,6 +1710,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         hyphenate = prefs.getBoolean("text_hyphenate", true)
         continuousReading = prefs.getBoolean("continuous_reading", true)
         passageOnly = prefs.getBoolean("passage_only", false)
+        finderEnabled = prefs.getBoolean("finder", false)
         paragraphBreak = enumPref("paragraph_break", ParagraphBreak.Indent)
         pageMargin = enumPref("page_margin", PageMargin.Normal)
         uiDensity = enumPref("ui_density", UiDensity.Compact)

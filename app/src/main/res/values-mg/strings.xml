@@ -666,4 +666,24 @@
     <string name="part_benediction">Tso-drano</string>
     <string name="part_other">Ampahany hafa…</string>
     <string name="part_name">Anaran’ny ampahany</string>
+    <string name="finder_setting">Hitady andalana</string>
+    <string name="finder_setting_hint">Faritano ny andalana tsy tsaroanao tsara dia hahazo soso-kevitra ianao. Mila fakana eo amin’ny 17 Mo; ny fikarohana araka ny dikany dia mamaky anglisy, ny teny kosa mandeha amin’ny soratra rehetra.</string>
+    <string name="finder_mode_words">Teny</string>
+    <string name="finder_mode_find">Hitady andalana</string>
+    <string name="finder_hint">Farito izay tsaroanao: tantara, teny, hevitra…</string>
+    <string name="finder_go">Hitady</string>
+    <string name="finder_none">Tsy nahita. Andramo ny teny hafa.</string>
+    <string name="finder_working">Mitady…</string>
+    <string name="finder_failed">Tsy voavaky ny fanondroana. Esory ao amin’ny Fikirana › Azo alaina dia alao indray.</string>
+    <string name="finder_intro">Soso-kevitra hoeo hojerena: ny teny aseho dia vakiana avy ao amin’ny Baiboly.</string>
+    <string name="finder_words_only">Karohina araka ny teny ihany: ny fikarohana araka ny dikany dia mamaky anglisy.</string>
+    <string name="tier_direct">Mifanaraka mivantana</string>
+    <string name="tier_possible">Mety mifanaraka</string>
+    <string name="tier_related">Andalana mifandray</string>
+    <string name="finder_meaning">Dikany mitovy</string>
+    <string name="finder_words">Teny iombonana: %1$s</string>
+    <string name="finder_read">Vakio</string>
+    <string name="finder_chapter">Ny toko manontolo</string>
+    <string name="pack_finder">Hitady andalana (fanondroana)</string>
+    <string name="pack_finder_note">Fikarohana araka ny dikany ho an’ny filazana amin’ny anglisy; mandeha amin’ny fiteny rehetra ny teny</string>
 </resources>

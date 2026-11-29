@@ -389,9 +389,17 @@ fun HighlightsScreen(vm: AppViewModel) {
 @Composable
 fun SearchScreen(vm: AppViewModel) {
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(vm.finderMode) { if (!vm.finderMode) runCatching { focus.requestFocus() } }
     SubScreen(vm, stringResource(R.string.search)) { padding ->
         Column(Modifier.padding(padding)) {
+            // Find a passage (Settings › Reading aids, off by default): describe what you remember instead of typing its words
+            if (vm.finderActive) Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = !vm.finderMode, onClick = { vm.finderMode = false },
+                    label = { Text(stringResource(R.string.finder_mode_words)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("mode-words"))
+                FilterChip(selected = vm.finderMode, onClick = { vm.finderMode = true },
+                    label = { Text(stringResource(R.string.finder_mode_find)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("mode-find"))
+            }
+            if (vm.finderActive && vm.finderMode) { FinderContent(vm); return@Column }
             OutlinedTextField(
                 value = vm.searchQuery,
                 onValueChange = { vm.search(it) },
@@ -1014,6 +1022,26 @@ private fun AidsSettings(vm: AppViewModel) {
     ReadAloudSettings(vm)
     HorizontalDivider(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
     QuickLookSettings(vm)
+    if (vm.finderPack != null) {
+        HorizontalDivider(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        FinderSettings(vm)
+    }
+}
+
+/** Find a passage: off by default; switching it on downloads its index (about 17 MB) after asking. */
+@Composable
+private fun FinderSettings(vm: AppViewModel) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 56.dp).clickable { vm.changeFinder(!vm.finderActive) }.testTag("settings-finder"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.finder_setting), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.finder_setting_hint), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.Switch(checked = vm.finderActive, onCheckedChange = null)
+    }
 }
 
 /** One choice of a [SegmentedChoiceRow]: its value, the word under it and the drawing above it (tinted with the colour given). */

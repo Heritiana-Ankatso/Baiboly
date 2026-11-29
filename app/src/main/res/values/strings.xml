@@ -681,4 +681,24 @@
     <string name="part_benediction">Benediction</string>
     <string name="part_other">Other part…</string>
     <string name="part_name">Name of the part</string>
+    <string name="finder_setting">Find a passage</string>
+    <string name="finder_setting_hint">Describe a passage you half-remember and get suggestions. Needs a download of about 17 MB; the meaning search reads English, the words work in every text.</string>
+    <string name="finder_mode_words">Words</string>
+    <string name="finder_mode_find">Find a passage</string>
+    <string name="finder_hint">Describe what you remember: a story, a saying, an idea…</string>
+    <string name="finder_go">Find</string>
+    <string name="finder_none">Nothing found. Try other words.</string>
+    <string name="finder_working">Looking…</string>
+    <string name="finder_failed">The index could not be read. Remove it in Settings › Downloads and download it again.</string>
+    <string name="finder_intro">Suggestions of where to look: the words shown are read from the Bible.</string>
+    <string name="finder_words_only">Searched by words only: the meaning search reads English.</string>
+    <string name="tier_direct">Direct match</string>
+    <string name="tier_possible">Possible match</string>
+    <string name="tier_related">Related passage</string>
+    <string name="finder_meaning">Similar meaning</string>
+    <string name="finder_words">Words in common: %1$s</string>
+    <string name="finder_read">Read</string>
+    <string name="finder_chapter">Whole chapter</string>
+    <string name="pack_finder">Find a passage (index)</string>
+    <string name="pack_finder_note">Meaning search for English descriptions; words work in every language</string>
 </resources>
