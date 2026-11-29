@@ -71,4 +71,4 @@ Decision: the target is the **revised wording** the app already uses (matches ny
 | **Josh 11:8** | Misrefota-**mamia** | **Misrefota-maima** | nybaiboly + French "Misrephoth-Maïm"; scan p.246 "Misirefota-maima" |
 | **Josh 13:6** | Misrefota-**mamia** | **Misrefota-maima** | nybaiboly + French "Misrephoth-Maïm" |
 
-Still doubtful (not validated): Misrefota vs Misirefota, Mizpa vs Mizipe (Josh 11:8). The rest of the review list is wording differences and is not decided.
+Josh 11:8 spellings resolved by the maintainer: **Misrefota** and **Mizpa** are correct as they stand in the app (no change). Only *mamia* → *maima* is corrected. The rest of the review list is wording differences and is not decided.
