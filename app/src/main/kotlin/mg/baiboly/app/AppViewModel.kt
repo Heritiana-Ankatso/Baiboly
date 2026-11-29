@@ -232,7 +232,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     AfterDownload.Read -> setTranslation(p.id)
                     AfterDownload.MakeDefault -> setDefaultTranslation(p.id)
                     AfterDownload.Search -> search(searchQuery, p.id)
-                    AfterDownload.Nothing -> {}
+                    AfterDownload.Nothing, AfterDownload.Finder -> {}
                 }
             }.onFailure { e ->
                 val failure = (e as? PackDownloadException)?.failure ?: PackFailure.Network
