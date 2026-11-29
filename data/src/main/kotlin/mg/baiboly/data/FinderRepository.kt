@@ -2,6 +2,8 @@ package mg.baiboly.data
 
 import mg.baiboly.core.finder.FinderEngine
 import mg.baiboly.core.finder.FinderUnit
+import mg.baiboly.core.finder.Section
+import mg.baiboly.core.finder.SectionIndex
 import mg.baiboly.core.finder.StaticEncoder
 import mg.baiboly.core.finder.UnitIndex
 import mg.baiboly.core.finder.WordPiece
@@ -53,7 +55,13 @@ class FinderRepository(private val dbs: AssetDatabases) {
             }
         }
         val encoder = StaticEncoder(WordPiece(vocab, meta.getValue("unk_id").toInt()), rows, scales, dim)
-        return FinderModel(FinderEngine(UnitIndex(units, vectors, dim, scale)), encoder, n).also { model = it }
+        // the section headings came with data-15; an older index has none and searches without them
+        val sections = if (!meta.containsKey("sections")) SectionIndex.NONE else SectionIndex(
+            db.rawQuery("SELECT book, chapter, v1, v2, title FROM section ORDER BY book, chapter, v1", null).use { c ->
+                buildList { while (c.moveToNext()) add(Section(c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getString(4))) }
+            },
+        )
+        return FinderModel(FinderEngine(UnitIndex(units, vectors, dim, scale), sections), encoder, n).also { model = it }
     }
 
     /** Frees the memory (the index is about 20 MB once loaded). */

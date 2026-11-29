@@ -1663,9 +1663,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     // being searched, whose verses run parallel. Without an English Bible on the phone, the KJV's tagged
                     // English words (study.db, always there) stand in for one.
                     val wordsText = if (english) finderEnglishText(translation) else translation
-                    val lexical = if (wordsText != null) toIndexNumbering(wordsText, bible.lexicalHits(wordsText, q)) else study.kjvLexicalHits(q)
+                    val lexical = if (wordsText != null) toIndexNumbering(wordsText, bible.lexicalHits(wordsText, q, expand = english)) else study.kjvLexicalHits(q)
                     val wordsFrom = (wordsText ?: "kjv").takeIf { it != translation }?.let { bible.translation(it).shortName }
-                    val hits = model.engine.search(vector, lexical, 10)
+                    // the section headings ("The Parable of the Prodigal Son") are English: read for English descriptions
+                    val headingWords = if (english) mg.baiboly.core.finder.QueryExpansion.expand(q) else emptyMap()
+                    val books = mg.baiboly.core.finder.QueryExpansion.books(q)
+                    val hits = model.engine.search(vector, lexical, 10, headingWords, books)
                     english to hits.map { found ->
                         val r = found.copy(passage = fromIndexNumbering(translation, found.passage))
                         val p = r.passage

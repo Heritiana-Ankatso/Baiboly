@@ -15,8 +15,33 @@ def norm(s):
 WORD = re.compile(r"[^\W_]+", re.UNICODE)
 def words(s): return WORD.findall(norm(s))
 
+# QueryExpansion.kt is the one table: read it from there (everyday English word -> the Bible's words, at a lower weight)
+_QE = (HERE.parents[1] / "core/src/main/kotlin/mg/baiboly/core/finder/QueryExpansion.kt").read_text(encoding="utf-8")
+EXPAND = {w.strip(): b.split() for a, b in re.findall(r'add\("([^"]+)", "([^"]+)"\)', _QE) for w in a.split(",")}
+EXPAND_WEIGHT = float(re.search(r"const val WEIGHT = ([0-9.]+)", _QE).group(1))
+STOP = set(" ".join(re.findall(r'"([a-z ]+)"', _QE[_QE.index("private val stop"):_QE.index(").split(' ')")])).split())
+def expand(q):
+    ws = list(dict.fromkeys(w for w in words(q) if len(w) >= 2 and w not in STOP))
+    out = {w: 1.0 for w in ws}
+    for w in ws:
+        for e in EXPAND.get(w, []): out.setdefault(e, EXPAND_WEIGHT)
+    return out
+
+def books(q):
+    n = " " + " ".join(words(q)) + " "
+    if any(f" {x} " in n for x in ("old testament", "ancien testament", "testamenta taloha")): return range(1, 40)
+    if any(f" {x} " in n for x in ("new testament", "nouveau testament", "testamenta vaovao")): return range(40, 67)
+    return None
+
+_FE = (HERE.parents[1] / "core/src/main/kotlin/mg/baiboly/core/finder/FinderEngine.kt").read_text(encoding="utf-8")
+SECTION_WEIGHT = float(re.search(r"SECTION_WEIGHT = ([0-9.]+)", _FE).group(1))
+_SI = (HERE.parents[1] / "core/src/main/kotlin/mg/baiboly/core/finder/SectionIndex.kt").read_text(encoding="utf-8")
+SEC_MAX_SHARE = float(re.search(r"MAX_SHARE = ([0-9.]+)", _SI).group(1))
+SEC_COVER = float(re.search(r"COVER = ([0-9.]+)", _SI).group(1))
+
 class Finder:
     def __init__(self, finder_db, text_db):
+        self.finder_db = finder_db
         f = sqlite3.connect(finder_db)
         self.meta = dict(f.execute("SELECT key, value FROM meta"))
         self.vscale = float(self.meta["vec_scale"])
@@ -40,13 +65,13 @@ class Finder:
         if not ids: return None
         v = self.E[ids].mean(0); return v / max(np.linalg.norm(v), 1e-9)
 
-    def lexical(self, q, max_df=0.08, k1=1.2, b=0.75):
-        terms = list(dict.fromkeys(words(q)))
+    def lexical(self, q, max_df=0.08, k1=1.2, b=0.75, expand_en=False):
+        weights = expand(q) if expand_en else {w: 1.0 for w in dict.fromkeys(words(q))}
         idf, keep = {}, []
-        for w in terms:
+        for w in weights:
             df = self.t.execute("SELECT count(*) FROM verse_fts WHERE verse_fts MATCH ?", (w,)).fetchone()[0]
             if 0 < df <= max_df * self.N:
-                idf[w] = math.log(1 + (self.N - df + .5) / (df + .5)); keep.append(w)
+                idf[w] = weights[w] * math.log(1 + (self.N - df + .5) / (df + .5)); keep.append(w)
         if not keep: return {}
         sc = {}
         for vid, book, ch, v, tn in self.t.execute(
@@ -59,33 +84,81 @@ class Finder:
             sc[(book, ch, v)] = s
         return sc
 
-    def search(self, tokenizer, q, dense=True, lex=True, top=10):
-        lists = []
+    def sections(self):
+        """The section headings of the index (data-15 on), as SectionIndex.kt reads them."""
+        if not hasattr(self, "_secs"):
+            f = sqlite3.connect(self.finder_db)
+            has = f.execute("SELECT count(*) FROM sqlite_master WHERE name='section'").fetchone()[0]
+            self._secs = f.execute("SELECT book, chapter, v1, v2, title FROM section ORDER BY book, chapter, v1").fetchall() if has else []
+            self._sw = [set(words(t)) for *_, t in self._secs]
+            self._sl = [len(words(t)) for *_, t in self._secs]
+            self._sdf = {}
+            for ws in self._sw:
+                for w in ws: self._sdf[w] = self._sdf.get(w, 0) + 1
+        return self._secs
+
+    def section_match(self, weights):
+        secs = self.sections(); n = len(secs)
+        if not n: return []
+        cand = {w: math.log(1 + (n - self._sdf.get(w, 0) + .5) / (self._sdf.get(w, 0) + .5)) for w in weights if self._sdf.get(w, 0) <= SEC_MAX_SHARE * n}
+        idf = {w: v for w, v in cand.items() if self._sdf.get(w, 0) > 0}
+        typed = sum(v for w, v in cand.items() if weights[w] == 1.0)  # words in no heading count against coverage
+        if not idf or typed <= 0: return []
+        avg = sum(self._sl) / n; out = []
+        for i, sec in enumerate(secs):
+            hit = [w for w in idf if w in self._sw[i]]
+            if not hit or sum(idf[w] for w in hit if weights[w] == 1.0) / typed < SEC_COVER: continue
+            norm = 2.2 / (1 + 1.2 * (.25 + .75 * self._sl[i] / avg))
+            out.append((sec, sum(weights[w] * idf[w] * norm for w in hit)))
+        return sorted(out, key=lambda x: -x[1])
+
+    def search(self, tokenizer, q, dense=True, lex=True, top=10, with_tiers=False):
+        """FinderEngine.search: meaning, words and (English) headings, weighted RRF, the testament limit, tiers."""
+        keep = books(q)
+        ok = (lambda i: self.units[i][1] in keep) if keep else (lambda i: True)
+        dense_all, lex_rank, sec_rank = [], [], []
         if dense:
             qv = self.encode(tokenizer, q)
             if qv is not None:
-                lists.append([int(i) for i in np.argsort(-(self.V @ qv))[:200]])
-        lexs = {}
+                dense_all = [int(i) for i in np.argsort(-(self.V @ qv), kind="stable") if ok(int(i))]
         if lex:
-            vs = self.lexical(q)
+            vs = self.lexical(q, expand_en=dense)  # English descriptions (the ones read by meaning) are expanded
             if vs:
                 sc = {}
                 for i, (kind, b, c, v1, v2) in enumerate(self.units):
+                    if not ok(i): continue
                     hits = [vs[(b, c, v)] for v in range(v1, v2 + 1) if (b, c, v) in vs]
                     if hits: sc[i] = sum(sorted(hits)[-2:])
-                lists.append(sorted(sc, key=sc.get, reverse=True)[:200]); lexs = sc
-        order = B.rrf(lists) if len(lists) > 1 else (lists[0] if lists else [])
-        U = [B.__dict__["Unit"](*(("x",) + u[1:] + ("",))) if False else None for _ in []]
+                lex_rank = sorted(sc, key=sc.get, reverse=True)[:200]
+        if dense:
+            matched = self.section_match(expand(q))
+            if matched:
+                pos = {u: i for i, u in enumerate(dense_all)}
+                rows = [(-score, pos.get(i, 1 << 31), i) for (b, c, v1, v2, _), score in matched
+                        for i, u in enumerate(self.units) if u[1] == b and u[2] == c and u[3] >= v1 and u[4] <= v2]
+                sec_rank = [i for i in (r[2] for r in sorted(rows)) if ok(i)][:200]
+        dense_rank = dense_all[:200]
+        score = {}
+        for L, w in ((dense_rank, 1.0), (lex_rank, 1.0), (sec_rank, SECTION_WEIGHT)):
+            for r, u in enumerate(L): score[u] = score.get(u, 0) + w / (60 + r + 1)
+        order = sorted(score, key=lambda u: (-score[u], u))
         class UU:  # adapter so bench.dedupe works
             def __init__(s, u): s.kind, s.book, s.ch, s.v1, s.v2 = u
         units = [UU(u) for u in self.units]
         got = B.dedupe(order, units, top)
-        return got, lists
+        lists = [L for L in (dense_rank, lex_rank, sec_rank) if L]
+        if not with_tiers: return got, lists
+        tops = [B.dedupe(L, units, 3) for L in (dense_rank, lex_rank, sec_rank)]
+        def agree(u): return sum(any(B.overlaps(units[t], [(units[u].book, (units[u].ch, units[u].v1), (units[u].ch, units[u].v2))]) for t in T) for T in tops)
+        tiers = ["Direct" if agree(u) >= 2 else "Possible" if agree(u) == 1 else "Related" for u in got]
+        return got, lists, tiers
 
 if __name__ == "__main__":
     from tokenizers import Tokenizer
     import glob, os
-    tk = Tokenizer.from_file(glob.glob(os.path.expanduser("~/.cache/huggingface/hub/models--minishlab--potion-base-8M/snapshots/*/tokenizer.json"))[0])
+    # the tokenizer the data build pinned (tools/.cache), else a Hugging Face cache copy
+    tk = Tokenizer.from_file((glob.glob(str(HERE.parent / ".cache" / "potion-base-8M-*-tokenizer.json"))
+                              + glob.glob(os.path.expanduser("~/.cache/huggingface/hub/models--minishlab--potion-base-8M/snapshots/*/tokenizer.json")))[0])
     fd = Finder(sys.argv[1], sys.argv[2])
     lang = sys.argv[sys.argv.index("--lang") + 1] if "--lang" in sys.argv else "en"
     qs = [json.loads(l) for l in open(HERE.parent / "finder_eval" / "drafts_en_fr.jsonl", encoding="utf-8")]

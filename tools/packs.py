@@ -52,7 +52,7 @@ DEBUG_ASSETS = os.path.join(ROOT, "app", "src", "debug", "assets", "databases")
 OUT = os.path.join(ROOT, "build", "packs")
 REPO = "Heritiana-Ankatso/Baiboly"
 
-PACK_VERSION = 14
+PACK_VERSION = 15
 MIN_PACK_VERSION = 13
 TAG = f"data-{PACK_VERSION}"
 URL = f"https://github.com/{REPO}/releases/download/{TAG}/{{}}"

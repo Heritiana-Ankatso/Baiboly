@@ -1,6 +1,7 @@
 package mg.baiboly.data
 
 import mg.baiboly.core.finder.LexicalHits
+import mg.baiboly.core.finder.QueryExpansion
 import mg.baiboly.core.finder.verseKey
 import mg.baiboly.core.text.TextNorm
 import kotlin.math.ln
@@ -163,23 +164,24 @@ class StudyRepository(private val dbs: AssetDatabases) {
      * is a little weaker than a full English text.
      */
     fun kjvLexicalHits(query: String, maxShare: Double = 0.08): LexicalHits {
-        val words = TextNorm.norm(query).split(wordSplit).filter { it.length >= 2 }.distinct()
-        if (words.isEmpty()) return LexicalHits.NONE
+        // an English description: the Bible's words for everyday ones are added at a lower weight (QueryExpansion)
+        val weights = QueryExpansion.expand(query)
+        if (weights.isEmpty()) return LexicalHits.NONE
         val ix = kjvWordIndex
         val n = ix.lengths.size
         val scores = HashMap<Int, Double>()
         val terms = HashMap<Int, MutableList<String>>()
-        for (w in words) {
+        for ((w, weight) in weights) {
             val posting = ix.postings[w] ?: continue
             val tf = HashMap<Int, Int>()
             for (k in posting) tf[k] = (tf[k] ?: 0) + 1
             val df = tf.size
             if (df > maxShare * n) continue
-            val idf = ln(1 + (n - df + 0.5) / (df + 0.5))
+            val idf = weight * ln(1 + (n - df + 0.5) / (df + 0.5))
             for ((k, f) in tf) {
                 val len = ix.lengths[k] ?: 1
                 scores[k] = (scores[k] ?: 0.0) + idf * f * 2.2 / (f + 1.2 * (0.25 + 0.75 * len / ix.avgWords))
-                terms.getOrPut(k) { ArrayList() }.add(w)
+                if (weight == 1.0) terms.getOrPut(k) { ArrayList() }.add(w)
             }
         }
         return LexicalHits(scores, terms)

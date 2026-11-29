@@ -71,6 +71,22 @@ class FinderTest {
         assertTrue(mg.first().text.contains("Zakaiosy"), "the Malagasy text is shown: ${mg.first().text}")
         assertTrue(mg.all { h -> h.result.sharedWords.none { it == "to" } }, "no English stop word counted as shared")
 
+        // a story retold in everyday words: the text says "head got caught in the oak", not "hair stuck on a tree"
+        val absalom = find("That guy whose hair got stuck on a tree")
+        assertTrue(absalom.take(3).any { it.result.passage.let { p -> p.book == 10 && p.chapter == 18 } },
+            absalom.take(3).map { it.result.passage.shortLabel("mg") + " " + it.result.tier }.toString())
+        assertTrue(absalom.all { h -> h.result.sharedWords.none { it == "oak" || it == "caught" } }, "added words are not shown as words in common")
+
+        // names people give passages, from the section headings (the text never says "prodigal" or "good Samaritan")
+        for ((q, book, chapter) in listOf(Triple("The prodigal son", 42, 15), Triple("The good Samaritan", 42, 10))) {
+            val r = find(q)
+            assertTrue(r.first().result.passage.let { it.book == book && it.chapter == chapter }, "$q: " + r.take(3).map { it.result.passage.shortLabel("mg") }.toString())
+        }
+        // Jezebel: the text says "window" and "threw her down"; "in the Old Testament" keeps the search there
+        val jezebel = find("The woman who go thrown down from her balcony, in the Old Testament")
+        assertTrue(jezebel.take(3).any { it.result.passage.let { p -> p.book == 12 && p.chapter == 9 } }, jezebel.take(3).map { it.result.passage.shortLabel("mg") }.toString())
+        assertTrue(jezebel.all { it.result.passage.book <= 39 }, "Old Testament only")
+
         // French description, Louis Segond: words alone
         rule.runOnUiThread { vm.searchTranslation = "lsg1910" }
         val fr = find("Zachée est monté sur un sycomore pour voir Jésus")
