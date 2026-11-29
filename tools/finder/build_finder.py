@@ -10,6 +10,7 @@ verse database of the translation being read):
     section(book, chapter, v1, v2, title)       the section headings of the Berean Standard Bible (public domain), each over
                                                 its verses up to the next heading: the names people give passages ("The
                                                 Parable of the Prodigal Son"), which a description often uses
+    e5_piece, e5_weight, e5_unit, e5_check      the meaning model for English and French descriptions (build_e5.py)
     token(id, piece), emb(id, scale, v)         the static embedding model, so the phone needs no other file:
                                                 minishlab/potion-base-8M (MIT): BERT uncased WordPiece tokens, the
                                                 average of their 256-number vectors, normalised
@@ -159,9 +160,11 @@ def build(fetch, assets, pack_version, licences, offline):
     sections = load_sections(fetch, offline, chapters)
     db.executemany("INSERT OR IGNORE INTO section VALUES(?,?,?,?,?)", sections)
     db.executemany("INSERT INTO emb VALUES(?,?,?)", [(i, float(erow[i] / 127), eq[i].tobytes()) for i in range(len(eq))])
+    import build_e5
+    e5meta = build_e5.build(fetch, offline, db, units, assets, os.path.join(os.path.dirname(HERE), ".cache"), licences)
     meta = {"data_version": str(pack_version), "kind": "finder", "lang": "en", "model": "minishlab/potion-base-8M",
             "revision": REV, "dim": str(emb.shape[1]), "vec_scale": repr(vscale / 127), "source_text": TEXT,
-            "units": str(len(units)), "sections": str(len(sections)), "unk_id": str(vocab["[UNK]"]), "built": time.strftime("%Y-%m-%d")}
+            "units": str(len(units)), "sections": str(len(sections)), "unk_id": str(vocab["[UNK]"]), "built": time.strftime("%Y-%m-%d"), **e5meta}
     db.executemany("INSERT INTO meta VALUES(?,?)", sorted(meta.items()))
     db.commit()
     db.execute("VACUUM")

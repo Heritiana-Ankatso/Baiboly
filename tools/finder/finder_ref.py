@@ -7,6 +7,7 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import bench as B
+import e5 as E5
 
 def norm(s):
     s = s.replace("’", "'").replace("‘", "'").replace("ʼ", "'")
@@ -35,6 +36,11 @@ def books(q):
 
 _FE = (HERE.parents[1] / "core/src/main/kotlin/mg/baiboly/core/finder/FinderEngine.kt").read_text(encoding="utf-8")
 SECTION_WEIGHT = float(re.search(r"SECTION_WEIGHT = ([0-9.]+)", _FE).group(1))
+DESC_VOTES = True
+DESC_WEIGHT = float(re.search(r"DESCRIPTION_WEIGHT = ([0-9.]+)", _FE).group(1))
+DESC_TOP = int(re.search(r"DESCRIPTION_TOP = ([0-9]+)", _FE).group(1))
+DESC_SPAN = int(re.search(r"DESCRIPTION_SPAN = ([0-9]+)", _FE).group(1))
+STATIC_WEIGHT_WITH_E5 = float(re.search(r"STATIC_WEIGHT_WITH_E5 = ([0-9.]+)", _FE).group(1))
 _SI = (HERE.parents[1] / "core/src/main/kotlin/mg/baiboly/core/finder/SectionIndex.kt").read_text(encoding="utf-8")
 SEC_MAX_SHARE = float(re.search(r"MAX_SHARE = ([0-9.]+)", _SI).group(1))
 SEC_COVER = float(re.search(r"COVER = ([0-9.]+)", _SI).group(1))
@@ -112,15 +118,66 @@ class Finder:
             out.append((sec, sum(weights[w] * idf[w] * norm for w in hit)))
         return sorted(out, key=lambda x: -x[1])
 
-    def search(self, tokenizer, q, dense=True, lex=True, top=10, with_tiers=False):
-        """FinderEngine.search: meaning, words and (English) headings, weighted RRF, the testament limit, tiers."""
+    def e5(self):
+        """(tokenizer, encoder, unit vectors) of the index's e5 tables (data-16 on), or None."""
+        if not hasattr(self, "_e5"):
+            self._e5 = E5.from_db(sqlite3.connect(self.finder_db))
+        return self._e5
+
+    def desc(self):
+        """(vectors, refs) of the dictionaries' descriptions of passages (e5_desc), or None."""
+        if not hasattr(self, "_desc"):
+            db = sqlite3.connect(self.finder_db)
+            if not db.execute("SELECT count(*) FROM sqlite_master WHERE name = 'e5_desc'").fetchone()[0]:
+                self._desc = None
+            else:
+                meta = dict(db.execute("SELECT key, value FROM meta"))
+                rows = db.execute("SELECT vec, refs FROM e5_desc ORDER BY id").fetchall()
+                V = np.stack([np.frombuffer(v, dtype=np.int8) for v, _ in rows]).astype(np.float32) * float(meta["e5_desc_scale"])
+                refs = [[tuple(map(int, r.split("."))) for r in x.split()] for _, x in rows]
+                self._desc = (V, refs)
+        return self._desc
+
+    def desc_rank(self, ev, dense_all, ok):
+        """DescriptionIndex: the [DESC_TOP] descriptions closest to the description's e5 vector; the units within (or, for a
+        single verse, around) the passages each cites, the closest description first, then the closest in meaning."""
+        V, refs = self.desc()
+        sims = V @ ev
+        best = np.argsort(-sims, kind="stable")[:DESC_TOP]
+        pos = {u: i for i, u in enumerate(dense_all)}
+        if not hasattr(self, "_bych"):
+            self._bych = {}
+            for i, u in enumerate(self.units): self._bych.setdefault((u[1], u[2]), []).append(i)
+        seen, out = set(), []
+        for r, d in enumerate(best):
+            cand = []
+            for b, c, v1, v2 in refs[d]:
+                for i in self._bych.get((b, c), []):
+                    u = self.units[i]
+                    if u[3] <= v2 and u[4] >= v1 and u[4] - u[3] <= DESC_SPAN and i not in seen and ok(i):
+                        cand.append(i)
+            for i in sorted(set(cand), key=lambda i: pos.get(i, 1 << 31)):
+                seen.add(i); out.append(i)
+        return out[:200]
+
+    def search(self, tokenizer, q, dense=True, lex=True, top=10, with_tiers=False, lang=None, use_e5=True):
+        """FinderEngine.search as AppViewModel calls it: [dense] = the description is English (static model, expanded words,
+        headings); e5 for English and French ([lang]) when the index has it; weighted RRF, the testament limit, tiers."""
+        lang = lang or ("en" if dense else "fr")
         keep = books(q)
         ok = (lambda i: self.units[i][1] in keep) if keep else (lambda i: True)
-        dense_all, lex_rank, sec_rank = [], [], []
+        static_all, e5_all, lex_rank, sec_rank, ev = [], [], [], [], None
         if dense:
             qv = self.encode(tokenizer, q)
             if qv is not None:
-                dense_all = [int(i) for i in np.argsort(-(self.V @ qv), kind="stable") if ok(int(i))]
+                static_all = [int(i) for i in np.argsort(-(self.V @ qv), kind="stable") if ok(int(i))]
+        if use_e5 and lang in ("en", "fr") and self.e5() is not None and q.strip():
+            etok, enc, EV = self.e5()
+            ev = enc.encode(etok.encode("query: " + q))
+            e5_all = [int(i) for i in np.argsort(-(EV @ ev), kind="stable") if ok(int(i))]
+        dense_all = e5_all or static_all
+        second = static_all[:200] if e5_all else []
+        desc_rank = self.desc_rank(ev, dense_all, ok) if e5_all and self.desc() is not None else []
         if lex:
             vs = self.lexical(q, expand_en=dense)  # English descriptions (the ones read by meaning) are expanded
             if vs:
@@ -139,7 +196,7 @@ class Finder:
                 sec_rank = [i for i in (r[2] for r in sorted(rows)) if ok(i)][:200]
         dense_rank = dense_all[:200]
         score = {}
-        for L, w in ((dense_rank, 1.0), (lex_rank, 1.0), (sec_rank, SECTION_WEIGHT)):
+        for L, w in ((dense_rank, 1.0), (second, STATIC_WEIGHT_WITH_E5), (lex_rank, 1.0), (sec_rank, SECTION_WEIGHT), (desc_rank, DESC_WEIGHT)):
             for r, u in enumerate(L): score[u] = score.get(u, 0) + w / (60 + r + 1)
         order = sorted(score, key=lambda u: (-score[u], u))
         class UU:  # adapter so bench.dedupe works
@@ -147,11 +204,13 @@ class Finder:
         units = [UU(u) for u in self.units]
         got = B.dedupe(order, units, top)
         lists = [L for L in (dense_rank, lex_rank, sec_rank) if L]
-        if not with_tiers: return got, lists
-        tops = [B.dedupe(L, units, 3) for L in (dense_rank, lex_rank, sec_rank)]
+        tops = [B.dedupe(dense_rank, units, 3) + B.dedupe(second, units, 3), B.dedupe(lex_rank, units, 3), B.dedupe(sec_rank, units, 3),
+                B.dedupe(desc_rank, units, 3) if DESC_VOTES else []]
         def agree(u): return sum(any(B.overlaps(units[t], [(units[u].book, (units[u].ch, units[u].v1), (units[u].ch, units[u].v2))]) for t in T) for T in tops)
         tiers = ["Direct" if agree(u) >= 2 else "Possible" if agree(u) == 1 else "Related" for u in got]
-        return got, lists, tiers
+        pairs = sorted(zip(got, tiers), key=lambda x: x[1] == "Related")  # Related after the rest, as FinderEngine
+        if not with_tiers: return [u for u, _ in pairs], lists
+        return [u for u, _ in pairs], lists, [t for _, t in pairs]
 
 if __name__ == "__main__":
     from tokenizers import Tokenizer

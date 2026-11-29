@@ -57,44 +57,69 @@ data class FinderResult(
  *   closest in meaning first ([SectionIndex]).
  * Weighted reciprocal-rank fusion merges them (a heading counts [SECTION_WEIGHT] times: a name such as "the prodigal son"
  * is strong evidence, and the text itself never says it), overlapping units are merged keeping the best, and each result
- * gets a tier from how many rankings put it in their top three. [books] limits the search ("in the Old Testament").
+ * gets a tier from how many kinds of evidence (meaning, words, headings, descriptions) put it in their top three. [books] limits the search ("in the Old Testament").
  *
- * Measured on the 147 draft English queries (tools/finder/finder_ref.py, which mirrors this class): the right passage is
- * first 69% of the time, in the first three 86%, in the first ten 96%; a leader marked Direct was right 79% of the time,
- * Possible 33%. These are tiers, not percentages.
+ * Measured (tools/finder/finder_ref.py mirrors this class; docs/finder-benchmark.md): 147 draft English queries, the right
+ * passage first 80% of the time, in the first three 91%, in the first ten 98%; a leader marked Direct was right 84% of
+ * the time (French 86%), Possible about 60%. These are tiers, not percentages.
  * The model proposes where to look; the Bible text, read from the database, says what is there.
  */
-class FinderEngine(private val index: UnitIndex, private val sections: SectionIndex = SectionIndex.NONE) {
+class FinderEngine(
+    private val index: UnitIndex,
+    private val sections: SectionIndex = SectionIndex.NONE,
+    /** The passages' vectors from multilingual-e5-small (data-16 on), same units as [index]; null with an older index. */
+    private val e5: UnitIndex? = null,
+    /** The dictionaries' descriptions of passages, matched with e5 (data-16 on). */
+    private val descriptions: DescriptionIndex? = null,
+) {
+    val hasE5: Boolean get() = e5 != null
 
+    /**
+     * [query]: the description's vector from the static English model (English descriptions); [e5Query]: from
+     * multilingual-e5-small (English and French). With both, e5 counts fully and the static model half
+     * ([STATIC_WEIGHT_WITH_E5]): measured best on the draft and retold queries.
+     */
     fun search(
         query: FloatArray?,
         lexical: LexicalHits,
         top: Int = 10,
         headingWords: Map<String, Double> = emptyMap(),
         books: IntRange? = null,
+        e5Query: FloatArray? = null,
     ): List<FinderResult> {
         val n = index.units.size
         val allowed = { u: Int -> books == null || index.units[u].book in books }
-        val denseAll: List<Int> = if (query == null) emptyList() else {
-            val s = FloatArray(n) { index.similarity(it, query) }
-            (0 until n).filter(allowed).sortedByDescending { s[it] }
+        fun ranked(ix: UnitIndex, q: FloatArray): List<Int> {
+            val s = FloatArray(n) { ix.similarity(it, q) }
+            return (0 until n).filter(allowed).sortedByDescending { s[it] }
         }
+        val staticAll: List<Int> = if (query == null) emptyList() else ranked(index, query)
+        val e5All: List<Int> = if (e5Query == null || e5 == null) emptyList() else ranked(e5, e5Query)
+        val denseAll = e5All.ifEmpty { staticAll }
         val dense = denseAll.take(CANDIDATES)
+        val second: List<Int> = if (e5All.isNotEmpty()) staticAll.take(CANDIDATES) else emptyList()
+        val described: List<Int> = if (e5All.isEmpty() || e5Query == null || descriptions == null) emptyList()
+            else describedUnits(descriptions, e5Query, e5All, allowed)
         val lex: Map<Int, Double> = unitScores(lexical).filterKeys(allowed)
         val lexRank: List<Int> = lex.keys.sortedByDescending { lex[it] }.take(CANDIDATES)
         val sectionRank: List<Int> = sectionUnits(headingWords, denseAll).filter(allowed).take(CANDIDATES)
         if (dense.isEmpty() && lexRank.isEmpty() && sectionRank.isEmpty()) return emptyList()
 
-        val fused = fuse(listOf(dense to 1.0, lexRank to 1.0, sectionRank to SECTION_WEIGHT).filter { it.first.isNotEmpty() })
+        val fused = fuse(
+            listOf(dense to 1.0, second to STATIC_WEIGHT_WITH_E5, lexRank to 1.0, sectionRank to SECTION_WEIGHT, described to DESCRIPTION_WEIGHT)
+                .filter { it.first.isNotEmpty() },
+        )
         val picked = distinct(fused, top)
-        val denseTop = distinct(dense, AGREE)
+        val denseTop = distinct(dense, AGREE) + distinct(second, AGREE)
         val lexTop = distinct(lexRank, AGREE)
         val sectionTop = distinct(sectionRank, AGREE)
-        return picked.map { u ->
+        val describedTop = distinct(described, AGREE)
+        val results = picked.map { u ->
             val inDense = denseTop.any { overlaps(it, u) }
             val inLex = lexTop.any { overlaps(it, u) }
             val inSection = sectionTop.any { overlaps(it, u) }
-            val agree = listOf(inDense, inLex, inSection).count { it }
+            val inDescribed = describedTop.any { overlaps(it, u) }
+            val agree = listOf(inDense, inLex, inSection, inDescribed).count { it }
             val tier = when {
                 agree >= 2 -> MatchTier.Direct
                 agree == 1 -> MatchTier.Possible
@@ -103,6 +128,30 @@ class FinderEngine(private val index: UnitIndex, private val sections: SectionIn
             val unit = index.units[u]
             FinderResult(Passage(unit.book, unit.chapter, unit.v1, unit.v2), tier, inDense, termsOf(unit, lexical), unit.kind)
         }
+        // a passage no kind of evidence puts in its top three comes after those some evidence supports (measured: better
+        // or equal on every test set; a leader marked Related was right 2 times in 20)
+        return results.sortedBy { it.tier == MatchTier.Related }
+    }
+
+    /**
+     * The units of the passages cited by the [DESCRIPTION_TOP] descriptions closest to [q]: for each description in turn,
+     * the units (at most [DESCRIPTION_SPAN] verses long) that overlap a passage it cites, the closest in meaning first.
+     */
+    private fun describedUnits(d: DescriptionIndex, q: FloatArray, denseOrder: List<Int>, allowed: (Int) -> Boolean): List<Int> {
+        val pos = HashMap<Int, Int>(denseOrder.size * 2).also { m -> denseOrder.forEachIndexed { i, u -> m[u] = i } }
+        val seen = HashSet<Int>()
+        val out = ArrayList<Int>()
+        for (di in d.closest(q, DESCRIPTION_TOP)) {
+            val cand = LinkedHashSet<Int>()
+            for (p in d.cited[di]) {
+                for (u in index.chapterUnits(p.book, p.chapter)) {
+                    val unit = index.units[u]
+                    if (unit.v1 <= p.v2 && unit.v2 >= p.v1 && unit.v2 - unit.v1 <= DESCRIPTION_SPAN && u !in seen && allowed(u)) cand.add(u)
+                }
+            }
+            for (u in cand.sortedBy { pos[it] ?: Int.MAX_VALUE }) { seen.add(u); out.add(u) }
+        }
+        return out.take(CANDIDATES)
     }
 
     /** The units within the headings matched by [words], the best heading first, and within one heading the closest in meaning. */
@@ -175,5 +224,9 @@ class FinderEngine(private val index: UnitIndex, private val sections: SectionIn
         const val AGREE = 3
         const val RRF_K = 60
         const val SECTION_WEIGHT = 2.0
+        const val STATIC_WEIGHT_WITH_E5 = 0.5
+        const val DESCRIPTION_WEIGHT = 0.5
+        const val DESCRIPTION_TOP = 30
+        const val DESCRIPTION_SPAN = 20
     }
 }

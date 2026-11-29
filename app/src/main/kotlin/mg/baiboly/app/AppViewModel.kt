@@ -1624,6 +1624,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return order.firstOrNull { isAvailable(it) }
     }
 
+    /**
+     * The Bible whose words a description in [lang] is matched against: English as [finderEnglishText]; French: the one
+     * being searched if French, else the first French Bible on the phone (null if none); Malagasy (and anything else):
+     * the one being searched if Malagasy, else the Malagasy 1865, always there.
+     */
+    private fun finderWordsText(lang: String, searched: String): String? = when (lang) {
+        "en" -> finderEnglishText(searched)
+        "fr" -> listOf("lsg1910", "darby_fr", "ncl_fr", "crampon").let { fr -> if (searched in fr) searched else fr.firstOrNull { isAvailable(it) } }
+        else -> if (bible.translation(searched).lang == "mg") searched else BibleRepository.PRIMARY
+    }
+
     /** A verse key of [translation] in the numbering of the finder's index (the English texts', i.e. the KJV's). */
     private fun toIndexNumbering(translation: String, l: mg.baiboly.core.finder.LexicalHits): mg.baiboly.core.finder.LexicalHits {
         if (translation != BibleRepository.PRIMARY || l.isEmpty) return l
@@ -1656,20 +1667,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val outcome = withContext(io) {
                 runCatching {
                     val model = finder.load()
-                    val english = mg.baiboly.core.finder.QueryLanguage.guess(q) == "en"
+                    val lang = mg.baiboly.core.finder.QueryLanguage.guess(q)
+                    val english = lang == "en"
                     val vector = if (english) model.encoder.encode(q) else null
-                    // An English description is matched against an English Bible, never against the words of a Malagasy
-                    // or French text (English "to" is Malagasy "tò"); the passages found are then shown in the Bible
-                    // being searched, whose verses run parallel. Without an English Bible on the phone, the KJV's tagged
-                    // English words (study.db, always there) stand in for one.
-                    val wordsText = if (english) finderEnglishText(translation) else translation
-                    val lexical = if (wordsText != null) toIndexNumbering(wordsText, bible.lexicalHits(wordsText, q, expand = english)) else study.kjvLexicalHits(q)
-                    val wordsFrom = (wordsText ?: "kjv").takeIf { it != translation }?.let { bible.translation(it).shortName }
+                    // multilingual-e5-small reads English and French (measured: it does not help Malagasy descriptions,
+                    // which are searched by the words of a Malagasy Bible). A failure leaves the other evidence.
+                    val e5Vector = if (english || lang == "fr") model.e5?.let { e5 -> runCatching { e5.encode(q) }.getOrNull() } else null
+                    // The words of a description are matched in a Bible of its own language, never in another language's
+                    // text (English "to" is Malagasy "tò"); the passages found are then shown in the Bible being searched,
+                    // whose verses run parallel. Without an English Bible on the phone, the KJV's tagged English words
+                    // (study.db, always there) stand in for one; without a French Bible, a French description is read
+                    // by meaning alone.
+                    val wordsText = finderWordsText(lang, translation)
+                    val lexical = when {
+                        wordsText != null -> toIndexNumbering(wordsText, bible.lexicalHits(wordsText, q, expand = english))
+                        english -> study.kjvLexicalHits(q)
+                        else -> mg.baiboly.core.finder.LexicalHits.NONE
+                    }
+                    val wordsFrom = (wordsText ?: if (english) "kjv" else null)?.takeIf { it != translation }?.let { bible.translation(it).shortName }
                     // the section headings ("The Parable of the Prodigal Son") are English: read for English descriptions
                     val headingWords = if (english) mg.baiboly.core.finder.QueryExpansion.expand(q) else emptyMap()
                     val books = mg.baiboly.core.finder.QueryExpansion.books(q)
-                    val hits = model.engine.search(vector, lexical, 10, headingWords, books)
-                    english to hits.map { found ->
+                    val hits = model.engine.search(vector, lexical, 10, headingWords, books, e5Vector)
+                    val wordsOnly = vector == null && e5Vector == null
+                    wordsOnly to hits.map { found ->
                         val r = found.copy(passage = fromIndexNumbering(translation, found.passage))
                         val p = r.passage
                         val last = minOf(p.verseEnd, p.verseStart + 5)
@@ -1679,8 +1700,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
-            outcome.onSuccess { (english, hits) ->
-                finderWordsOnly = !english
+            outcome.onSuccess { (wordsOnly, hits) ->
+                finderWordsOnly = wordsOnly
                 finderRanked = hits
                 finderResults = hits
                 finderQuestion = mg.baiboly.core.finder.Clarifier.ask(hits.map { it.result })

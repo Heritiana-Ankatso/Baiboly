@@ -22,3 +22,10 @@ They are drafts written from memory by Claude, status `draft-unverified`: a Bibl
 passage, and the French wording should be read by a French speaker. `check_refs.py` only checks that references exist
 (KJV versification), not that they are the right answer. Still missing for the 300-500 target: Malagasy (out of scope for
 now) and a larger share of ambiguous and mixed-up queries.
+
+## Retellings (English + French + Malagasy)
+
+`retell_en_fr_mg.jsonl`: 20 well-known stories told in everyday words, avoiding the Bible's own wording ("A kid kills a
+giant with a rock", "The guy who got eaten by a big fish"), each in English, French and Malagasy, including the owner's
+reported descriptions. They test paraphrase, which the drafts (many near-quotations) barely do. Drafts by Claude,
+`draft-unverified`; the Malagasy needs a native speaker. Too few to measure finely (one query = 5 points).

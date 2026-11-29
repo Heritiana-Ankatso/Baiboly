@@ -5,3 +5,5 @@ PyYAML==6.0.3
 # ... and the index of Find a passage (tools/finder/build_finder.py)
 numpy==2.5.3
 tokenizers==0.23.3
+# ... and the meaning model of Find a passage (tools/finder/build_e5.py: the passages are embedded with the official ONNX export)
+onnxruntime==1.29.0

@@ -87,12 +87,23 @@ class FinderTest {
         assertTrue(jezebel.take(3).any { it.result.passage.let { p -> p.book == 12 && p.chapter == 9 } }, jezebel.take(3).map { it.result.passage.shortLabel("mg") }.toString())
         assertTrue(jezebel.all { it.result.passage.book <= 39 }, "Old Testament only")
 
-        // French description, Louis Segond: words alone
+        // French description, Louis Segond: meaning (multilingual-e5-small) and the words of a French Bible
         rule.runOnUiThread { vm.searchTranslation = "lsg1910" }
         val fr = find("Zachée est monté sur un sycomore pour voir Jésus")
         assertTrue(fr.take(3).any { it.result.passage.book == 42 && it.result.passage.chapter == 19 }, fr.take(3).map { it.result.passage.shortLabel("fr") }.toString())
-        assertTrue(vm.finderWordsOnly, "French is searched by words only")
-        assertTrue(fr.none { it.result.tier == MatchTier.Direct }, "words alone never claim a direct match")
+        assertFalse(vm.finderWordsOnly, "French is read by meaning too")
+
+        // a French retelling while the Malagasy 1865 is read: Daniel in the lions' den, in Malagasy
+        rule.runOnUiThread { vm.searchTranslation = "mg1865" }
+        val lions = find("Un homme jeté aux lions pour la nuit qui en sort sans une égratignure")
+        assertTrue(lions.take(3).any { it.result.passage.book == 27 && it.result.passage.chapter == 6 }, lions.take(3).map { it.result.passage.shortLabel("mg") }.toString())
+        assertTrue(lions.first().text.isNotBlank())
+
+        // a Malagasy description: the words of the Malagasy Bible alone (the meaning model does not read Malagasy well)
+        val mgq = find("Ilay lehilahy nananika aviavy mba hahita an'i Jesosy")
+        assertTrue(vm.finderWordsOnly, "Malagasy is searched by words")
+        assertTrue(mgq.take(3).any { it.result.passage.book == 42 && it.result.passage.chapter == 19 }, mgq.take(3).map { it.result.passage.shortLabel("mg") }.toString())
+        assertTrue(mgq.none { it.result.tier == MatchTier.Direct }, "words alone never claim a direct match")
 
         // something that is not in the Bible must not come back as a direct match
         rule.runOnUiThread { vm.searchTranslation = "bsb" }

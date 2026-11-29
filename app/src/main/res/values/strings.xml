@@ -213,6 +213,8 @@
     <string name="whats_new_ok">Close</string>
     <string name="updates_hint">Updates install over the app, from within the app, and keep your lists, notes, highlights, settings and downloaded Bibles. New versions are published on the project’s GitHub page (Releases).</string>
     <string-array name="whats_new_items">
+        <item>Find a passage understands your own words, in English and French: a small meaning model runs on the phone (update the Find a passage download, about 78 MB, in Settings › Bible › Downloads).</item>
+        <item>Find a passage: French descriptions now work whichever Bible you read, and the descriptions of Easton’s and Nave’s dictionaries help (“a kid kills a giant with a rock” brings up David and Goliath).</item>
         <item>Find a passage knows the names of passages: “the prodigal son”, “the good Samaritan”, “the Sermon on the Mount” now come first (update the Find a passage download in Settings › Bible › Downloads).</item>
         <item>Find a passage: a story told in your own words meets the Bible’s (“hair stuck on a tree” finds Absalom, whose head was caught in an oak); “in the Old Testament” or “in the New Testament” keeps the search there.</item>
         <item>Find a passage: an English description now finds the passage while you read the Malagasy or French Bible (it was matched against the Malagasy words, so “the man who climbed a tree to see Jesus” gave Jeremiah 44). The words are matched in an English Bible, and the passage is shown in the Bible you chose.</item>
@@ -688,7 +690,7 @@
     <string name="part_other">Other part…</string>
     <string name="part_name">Name of the part</string>
     <string name="finder_setting">Find a passage</string>
-    <string name="finder_setting_hint">Describe a passage you half-remember and get suggestions. Needs a download of about 17 MB; the meaning search reads English, the words work in every text.</string>
+    <string name="finder_setting_hint">Describe a passage you half-remember and get suggestions. Needs a download of about 67 MB; the meaning search reads English and French, the words work in every text.</string>
     <string name="finder_mode_words">Words</string>
     <string name="finder_mode_find">Find a passage</string>
     <string name="finder_hint">Describe what you remember: a story, a saying, an idea…</string>
@@ -697,7 +699,7 @@
     <string name="finder_working">Looking…</string>
     <string name="finder_failed">The index could not be read. Remove it in Settings › Downloads and download it again.</string>
     <string name="finder_intro">Suggestions of where to look: the words shown are read from the Bible.</string>
-    <string name="finder_words_only">Searched by words only: the meaning search reads English.</string>
+    <string name="finder_words_only">Searched by words only: the meaning search reads English and French.</string>
     <string name="tier_direct">Direct match</string>
     <string name="tier_possible">Possible match</string>
     <string name="tier_related">Related passage</string>
@@ -713,5 +715,5 @@
     <string name="finder_ask_poem">A poem, prayer or prophecy</string>
     <string name="finder_ask_all">Not sure / show all</string>
     <string name="pack_finder">Find a passage (index)</string>
-    <string name="pack_finder_note">Meaning search for English descriptions; words work in every language</string>
+    <string name="pack_finder_note">Meaning search for English and French descriptions; words work in every language</string>
 </resources>

@@ -109,3 +109,31 @@ Descriptions reported by the owner, first result on MG1865 (English words from t
 | the Lord's prayer | not in 10 | 2 (Luke 11:1-4 first, the same prayer) |
 
 Without the coverage rule, one shared word ("woman") let a heading ("The Wise Woman", Prov 14) outrank everything.
+
+## A meaning model that reads paraphrase and French (data-16)
+
+The static model (potion-base-8M, averaged word vectors) cannot bridge a retelling ("hair stuck on a tree") and the text
+("his head got caught in the oak"). Compared on the real index (`tools/finder/finder_ref.py`, which mirrors the app),
+draft queries and the retellings (`tools/finder_eval/retell_en_fr_mg.jsonl`); hits @1 / @3 / @10:
+
+| Meaning model(s) | English drafts | English retellings | French drafts | French retellings | Malagasy retellings |
+|---|---|---|---|---|---|
+| potion-base-8M (1.15.1) | 0.69 / 0.86 / 0.96 | 0.55 / 0.70 / 0.85 | 0.67 / 0.76 / 0.86 (words only) | 0.30 / 0.35 / 0.50 | 0.35 / 0.45 / 0.55 |
+| potion-retrieval-32M instead | 0.63 / 0.82 / 0.93 | 0.50 / 0.65 / 0.80 | — | — | — |
+| potion-multilingual-128M instead | 0.63 / 0.77 / 0.88 | 0.40 / 0.60 / 0.80 | 0.40 / 0.67 / 0.84 | 0.25 / 0.40 / 0.65 | 0.10 / 0.35 / 0.45 |
+| multilingual-e5-small instead | 0.71 / 0.86 / 0.94 | 0.50 / 0.85 / 0.95 | 0.64 / 0.81 / 0.86 | 0.40 / 0.55 / 0.70 | 0.10 / 0.35 / 0.45 |
+| **e5 (1) + potion-base-8M (0.5)** | 0.76 / 0.87 / 0.96 | 0.65 / 0.85 / 0.95 | 0.63 / 0.81 / 0.86 | 0.40 / 0.60 / 0.70 | not used |
+| **+ the dictionaries' descriptions (0.5)** | **0.79 / 0.88 / 0.98** | 0.60 / 0.85 / **1.00** | **0.67 / 0.82 / 0.88** | **0.55 / 0.70 / 0.80** | 0.35 / 0.45 / 0.55 (words) |
+
+* e5 hurts Malagasy descriptions (it lists Malagasy among its languages, but 0.45 -> 0.35 @3): they keep the words of a
+  Malagasy Bible alone. Malagasy retellings are the weakest case left: the text's own verbs (*nananika aviavy*) must be used.
+* The phone runs e5 in plain Kotlin (`E5Encoder.kt`), int8 weights per output row, vocabulary cut to 36,376 Latin-script
+  pieces: the same rankings as the full float model on every test above; the Kotlin vectors equal the Python reference
+  (cosine 1.000000 on the index's 12 check descriptions). 0.04-0.22 s per description on a 4-core JVM.
+* Descriptions (`tools/finder/descriptions.py`): 31,868 sentences of Easton and lines of Nave that cite verses, matched
+  by e5; the 30 closest cite the passages of a fifth ranking. Weights 1 and 2 were worse than 0.5.
+* Tiers count four kinds of evidence (meaning, words, headings, descriptions; Direct = two agree) and the results no
+  evidence supports (Related) come after the others: better or equal on every set (English drafts @1 0.80, @3 0.91;
+  French retellings @3 0.75). A leader marked Direct was right 98/116 (84%) in English, 70/81 (86%) in French;
+  Possible 19/31 and 29/66.
+* Cost: the Find a passage download grows from 17 MB to about 78 MB (96 MB on the phone).
