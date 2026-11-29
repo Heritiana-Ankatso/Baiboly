@@ -50,42 +50,75 @@ data class FinderResult(
 )
 
 /**
- * Finds passages from a description: meaning (the query vector against every unit) and words (BM25 over the verses,
- * gathered into the units) each give a ranking of up to 200 units; reciprocal-rank fusion merges them, overlapping
- * units are merged keeping the best, and each result gets a tier from how the two rankings agree on it.
+ * Finds passages from a description, from up to three rankings of up to 200 units each:
+ * - meaning: the query vector against every unit;
+ * - words: BM25 over the verses (of an English Bible for an English description), gathered into the units;
+ * - headings (English descriptions): the section headings that name what the description says, each over its units, the
+ *   closest in meaning first ([SectionIndex]).
+ * Weighted reciprocal-rank fusion merges them (a heading counts [SECTION_WEIGHT] times: a name such as "the prodigal son"
+ * is strong evidence, and the text itself never says it), overlapping units are merged keeping the best, and each result
+ * gets a tier from how many rankings put it in their top three. [books] limits the search ("in the Old Testament").
  *
- * Calibrated on the draft evaluation set (tools/finder/calibrate.py): when both rankings put the leader in their
- * top three it is right 81% of the time, with one 53-60%, with neither 8%. These are tiers, not percentages.
+ * Measured on the 147 draft English queries (tools/finder/finder_ref.py, which mirrors this class): the right passage is
+ * first 69% of the time, in the first three 86%, in the first ten 96%; a leader marked Direct was right 79% of the time,
+ * Possible 33%. These are tiers, not percentages.
  * The model proposes where to look; the Bible text, read from the database, says what is there.
  */
-class FinderEngine(private val index: UnitIndex) {
+class FinderEngine(private val index: UnitIndex, private val sections: SectionIndex = SectionIndex.NONE) {
 
-    fun search(query: FloatArray?, lexical: LexicalHits, top: Int = 10): List<FinderResult> {
-        val dense: List<Int> = if (query == null) emptyList() else {
-            val n = index.units.size
+    fun search(
+        query: FloatArray?,
+        lexical: LexicalHits,
+        top: Int = 10,
+        headingWords: Map<String, Double> = emptyMap(),
+        books: IntRange? = null,
+    ): List<FinderResult> {
+        val n = index.units.size
+        val allowed = { u: Int -> books == null || index.units[u].book in books }
+        val denseAll: List<Int> = if (query == null) emptyList() else {
             val s = FloatArray(n) { index.similarity(it, query) }
-            (0 until n).sortedByDescending { s[it] }.take(CANDIDATES)
+            (0 until n).filter(allowed).sortedByDescending { s[it] }
         }
-        val lex: Map<Int, Double> = unitScores(lexical)
+        val dense = denseAll.take(CANDIDATES)
+        val lex: Map<Int, Double> = unitScores(lexical).filterKeys(allowed)
         val lexRank: List<Int> = lex.keys.sortedByDescending { lex[it] }.take(CANDIDATES)
-        if (dense.isEmpty() && lexRank.isEmpty()) return emptyList()
+        val sectionRank: List<Int> = sectionUnits(headingWords, denseAll).filter(allowed).take(CANDIDATES)
+        if (dense.isEmpty() && lexRank.isEmpty() && sectionRank.isEmpty()) return emptyList()
 
-        val fused = fuse(listOf(dense, lexRank).filter { it.isNotEmpty() })
+        val fused = fuse(listOf(dense to 1.0, lexRank to 1.0, sectionRank to SECTION_WEIGHT).filter { it.first.isNotEmpty() })
         val picked = distinct(fused, top)
         val denseTop = distinct(dense, AGREE)
         val lexTop = distinct(lexRank, AGREE)
-        val both = dense.isNotEmpty() && lexRank.isNotEmpty()
+        val sectionTop = distinct(sectionRank, AGREE)
         return picked.map { u ->
             val inDense = denseTop.any { overlaps(it, u) }
             val inLex = lexTop.any { overlaps(it, u) }
+            val inSection = sectionTop.any { overlaps(it, u) }
+            val agree = listOf(inDense, inLex, inSection).count { it }
             val tier = when {
-                both && inDense && inLex -> MatchTier.Direct
-                inDense || inLex -> MatchTier.Possible
+                agree >= 2 -> MatchTier.Direct
+                agree == 1 -> MatchTier.Possible
                 else -> MatchTier.Related
             }
             val unit = index.units[u]
             FinderResult(Passage(unit.book, unit.chapter, unit.v1, unit.v2), tier, inDense, termsOf(unit, lexical), unit.kind)
         }
+    }
+
+    /** The units within the headings matched by [words], the best heading first, and within one heading the closest in meaning. */
+    private fun sectionUnits(words: Map<String, Double>, denseOrder: List<Int>): List<Int> {
+        if (words.isEmpty() || sections.sections.isEmpty()) return emptyList()
+        val matched = sections.match(words)
+        if (matched.isEmpty()) return emptyList()
+        val pos = HashMap<Int, Int>(denseOrder.size * 2).also { m -> denseOrder.forEachIndexed { i, u -> m[u] = i } }
+        val out = ArrayList<Triple<Double, Int, Int>>()
+        for ((sec, score) in matched) {
+            for (u in index.chapterUnits(sec.book, sec.chapter)) {
+                val unit = index.units[u]
+                if (unit.v1 >= sec.v1 && unit.v2 <= sec.v2) out.add(Triple(-score, pos[u] ?: Int.MAX_VALUE, u))
+            }
+        }
+        return out.sortedWith(compareBy<Triple<Double, Int, Int>> { it.first }.thenBy { it.second }.thenBy { it.third }).map { it.third }
     }
 
     /** Each unit scores the sum of its two best verses, so a long section does not win by length alone. */
@@ -116,9 +149,9 @@ class FinderEngine(private val index: UnitIndex) {
         return out.toList()
     }
 
-    private fun fuse(rankings: List<List<Int>>): List<Int> {
+    private fun fuse(rankings: List<Pair<List<Int>, Double>>): List<Int> {
         val score = HashMap<Int, Double>()
-        for (r in rankings) r.forEachIndexed { i, u -> score[u] = (score[u] ?: 0.0) + 1.0 / (RRF_K + i + 1) }
+        for ((r, w) in rankings) r.forEachIndexed { i, u -> score[u] = (score[u] ?: 0.0) + w / (RRF_K + i + 1) }
         return score.keys.sortedWith(compareByDescending<Int> { score[it] }.thenBy { it })
     }
 
@@ -141,5 +174,6 @@ class FinderEngine(private val index: UnitIndex) {
         const val CANDIDATES = 200
         const val AGREE = 3
         const val RRF_K = 60
+        const val SECTION_WEIGHT = 2.0
     }
 }

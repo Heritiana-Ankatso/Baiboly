@@ -85,3 +85,27 @@ Variants tried on the same queries (correct pick hit@1/hit@3 after · wrong pick
   Gospels count as stories), French and Malagasy queries (the finder's meaning search is English only), real queries.
 * Nothing in the question is generated: the wording is fixed per choice (strings in English, French, Malagasy; the Malagasy
   needs a native check).
+
+## Headings, everyday words and small words (data-15)
+
+`tools/finder/finder_ref.py` (the Kotlin engine's mirror), 147 draft English queries on the BSB with potion-base-8M:
+
+| | @1 | @3 | @10 |
+|---|---|---|---|
+| meaning + words (1.15.0) | 0.67 | 0.83 | 0.95 |
+| + everyday words → the Bible's (QueryExpansion, weight 0.6), small words left out, testament limit | 0.67 | 0.86 | 0.95 |
+| + BSB section headings (weight 2 in the fusion, a heading must cover 75% of the description) | **0.69** | **0.86** | **0.96** |
+
+A leader marked *Direct* (two of the three rankings agree) was right 91 times out of 115 (79%); *Possible* 10 of 30 (33%).
+
+Descriptions reported by the owner, first result on MG1865 (English words from the BSB):
+
+| Description | 1.15.0 | data-15 |
+|---|---|---|
+| The good Samaritan | 3 | 1 |
+| The prodigal son | not in 10 | 1 |
+| That guy whose hair got stuck on a tree (2 Sam 18:9) | 9 | 1 |
+| The woman who got thrown down from her balcony, in the Old Testament (2 Kgs 9:30-37) | 8 | 3 |
+| the Lord's prayer | not in 10 | 2 (Luke 11:1-4 first, the same prayer) |
+
+Without the coverage rule, one shared word ("woman") let a heading ("The Wise Woman", Prov 14) outrank everything.
