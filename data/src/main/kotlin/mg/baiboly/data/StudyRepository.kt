@@ -1,5 +1,10 @@
 package mg.baiboly.data
 
+import mg.baiboly.core.finder.LexicalHits
+import mg.baiboly.core.finder.verseKey
+import mg.baiboly.core.text.TextNorm
+import kotlin.math.ln
+
 /** A KJV word carrying a Strong's number, with its lexicon headword. */
 data class TaggedWord(
     val position: Int,
@@ -129,6 +134,56 @@ class StudyRepository(private val dbs: AssetDatabases) {
         "SELECT word_en FROM kjv_word WHERE book=? AND chapter=? AND verse BETWEEN ? AND ? ORDER BY verse, position",
         arrayOf(book.toString(), chapter.toString(), from.toString(), to.toString()),
     ).use { c -> buildList { while (c.moveToNext()) c.getString(0)?.let { add(it) } }.joinToString(" ") }
+
+    /** The KJV's tagged English words as an inverted index: word -> verse keys (once per occurrence), and words per verse. */
+    private class KjvWordIndex(val postings: Map<String, IntArray>, val lengths: Map<Int, Int>, val avgWords: Double)
+
+    private val wordSplit = Regex("[^\\p{L}\\p{N}]+")
+
+    private val kjvWordIndex: KjvWordIndex by lazy {
+        val lists = HashMap<String, MutableList<Int>>()
+        val lengths = HashMap<Int, Int>()
+        db.rawQuery("SELECT book, chapter, verse, word_en FROM kjv_word", null).use { c ->
+            while (c.moveToNext()) {
+                val key = verseKey(c.getInt(0), c.getInt(1), c.getInt(2))
+                for (w in TextNorm.norm(c.getString(3)).split(wordSplit)) {
+                    if (w.isEmpty()) continue
+                    lists.getOrPut(w) { ArrayList() }.add(key)
+                    lengths[key] = (lengths[key] ?: 0) + 1
+                }
+            }
+        }
+        KjvWordIndex(lists.mapValues { it.value.toIntArray() }, lengths, lengths.values.sum().toDouble() / lengths.size.coerceAtLeast(1))
+    }
+
+    /**
+     * The words of an English description matched (BM25, as BibleRepository.lexicalHits) against the KJV's tagged
+     * English words, which are always on the phone: the word evidence of Find a passage when no English Bible has been
+     * downloaded. Verse keys in KJV numbering. The tagging leaves some words out ("climbed up" is tagged "up"), so it
+     * is a little weaker than a full English text.
+     */
+    fun kjvLexicalHits(query: String, maxShare: Double = 0.08): LexicalHits {
+        val words = TextNorm.norm(query).split(wordSplit).filter { it.length >= 2 }.distinct()
+        if (words.isEmpty()) return LexicalHits.NONE
+        val ix = kjvWordIndex
+        val n = ix.lengths.size
+        val scores = HashMap<Int, Double>()
+        val terms = HashMap<Int, MutableList<String>>()
+        for (w in words) {
+            val posting = ix.postings[w] ?: continue
+            val tf = HashMap<Int, Int>()
+            for (k in posting) tf[k] = (tf[k] ?: 0) + 1
+            val df = tf.size
+            if (df > maxShare * n) continue
+            val idf = ln(1 + (n - df + 0.5) / (df + 0.5))
+            for ((k, f) in tf) {
+                val len = ix.lengths[k] ?: 1
+                scores[k] = (scores[k] ?: 0.0) + idf * f * 2.2 / (f + 1.2 * (0.25 + 0.75 * len / ix.avgWords))
+                terms.getOrPut(k) { ArrayList() }.add(w)
+            }
+        }
+        return LexicalHits(scores, terms)
+    }
 
     /** The Hebrew or Greek words of a verse (Malagasy numbering in; the text itself is numbered as the KJV). */
     fun originalText(mg: VerseRef): OriginalVerse {

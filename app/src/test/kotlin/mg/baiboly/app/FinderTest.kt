@@ -68,7 +68,7 @@ class FinderTest {
         assertTrue(mg.first().result.passage.let { it.book == 42 && it.chapter == 19 }, mg.take(3).map { it.result.passage.shortLabel("mg") + " " + it.result.tier }.toString())
         assertEquals(MatchTier.Direct, mg.first().result.tier)
         assertTrue(mg.none { it.result.passage.book == 24 }, "no Jeremiah from Malagasy words matched by English ones")
-        assertTrue(mg.first().text.contains("Zakea"), "the Malagasy text is shown: ${mg.first().text}")
+        assertTrue(mg.first().text.contains("Zakaiosy"), "the Malagasy text is shown: ${mg.first().text}")
         assertTrue(mg.all { h -> h.result.sharedWords.none { it == "to" } }, "no English stop word counted as shared")
 
         // French description, Louis Segond: words alone

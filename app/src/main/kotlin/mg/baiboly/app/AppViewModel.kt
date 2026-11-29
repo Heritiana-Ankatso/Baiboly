@@ -1615,7 +1615,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * The English Bible an English description is matched against word for word: the one being searched if it is
      * English, else the first one on the phone, the Berean Standard Bible (the text of the meaning index) first. The
-     * Douay-Rheims numbers the Psalms differently and is left out. Null when no English Bible is on the phone.
+     * Douay-Rheims numbers the Psalms differently and is left out. Null when no English Bible is on the phone
+     * (the KJV's tagged English words, always there, are used then).
      */
     private fun finderEnglishText(searched: String): String? {
         val order = listOf("bsb", "kjv", "web", "lsv", "bbe", "webc")
@@ -1659,10 +1660,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     val vector = if (english) model.encoder.encode(q) else null
                     // An English description is matched against an English Bible, never against the words of a Malagasy
                     // or French text (English "to" is Malagasy "tò"); the passages found are then shown in the Bible
-                    // being searched, whose verses run parallel. Without an English Bible on the phone, meaning alone.
+                    // being searched, whose verses run parallel. Without an English Bible on the phone, the KJV's tagged
+                    // English words (study.db, always there) stand in for one.
                     val wordsText = if (english) finderEnglishText(translation) else translation
-                    val lexical = wordsText?.let { toIndexNumbering(it, bible.lexicalHits(it, q)) } ?: mg.baiboly.core.finder.LexicalHits.NONE
-                    val wordsFrom = wordsText?.takeIf { it != translation }?.let { bible.translation(it).shortName }
+                    val lexical = if (wordsText != null) toIndexNumbering(wordsText, bible.lexicalHits(wordsText, q)) else study.kjvLexicalHits(q)
+                    val wordsFrom = (wordsText ?: "kjv").takeIf { it != translation }?.let { bible.translation(it).shortName }
                     val hits = model.engine.search(vector, lexical, 10)
                     english to hits.map { found ->
                         val r = found.copy(passage = fromIndexNumbering(translation, found.passage))

@@ -1,6 +1,6 @@
 ## Unreleased
 
-* **Find a passage: English descriptions over a Malagasy or French Bible.** An English description was matched word for word against the Malagasy text itself, so *the man who climbed a tree to see Jesus* put Jeremiah 44 first (English *to* is the Malagasy *tò*) above Zacchaeus. The words of an English description are now matched in an English Bible on the phone (the BSB first), with the meaning search, and the passages found are shown in the Bible chosen, its verse numbering matched (Psalms, Malachi…). *Words in common* names the English Bible when it is not the one shown. Without an English Bible on the phone, English descriptions are searched by meaning alone.
+* **Find a passage: English descriptions over a Malagasy or French Bible.** An English description was matched word for word against the Malagasy text itself, so *the man who climbed a tree to see Jesus* put Jeremiah 44 first (English *to* is the Malagasy *tò*) above Zacchaeus. The words of an English description are now matched in an English Bible on the phone (the BSB first), with the meaning search, and the passages found are shown in the Bible chosen, its verse numbering matched (Psalms, Malachi…). *Words in common* names the English Bible when it is not the one shown. Without an English Bible on the phone, the words are matched in the KJV's tagged English words, which are always there. On the 147 draft English queries: right passage in the first three 83% with the BSB, 80% with the KJV tagging, 76% by meaning alone.
 
 ## Baiboly 1.14.0
 
