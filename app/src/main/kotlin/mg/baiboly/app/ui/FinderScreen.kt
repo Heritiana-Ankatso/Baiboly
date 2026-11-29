@@ -156,7 +156,9 @@ private fun FinderCard(vm: AppViewModel, hit: AppViewModel.FinderHit, lang: Stri
         if (hit.text.isNotBlank()) Text(hit.text + if (hit.more) " …" else "", fontFamily = TextSerif, modifier = Modifier.padding(top = 4.dp))
         val why = listOfNotNull(
             if (r.similarMeaning) stringResource(R.string.finder_meaning) else null,
-            if (r.sharedWords.isNotEmpty()) stringResource(R.string.finder_words, r.sharedWords.joinToString(", ")) else null,
+            if (r.sharedWords.isEmpty()) null
+            else if (hit.wordsFrom != null) stringResource(R.string.finder_words_in, hit.wordsFrom, r.sharedWords.joinToString(", "))
+            else stringResource(R.string.finder_words, r.sharedWords.joinToString(", ")),
         ).joinToString(" · ")
         if (why.isNotEmpty()) Text(why, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         Row {

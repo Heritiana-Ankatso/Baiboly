@@ -198,6 +198,8 @@
     <string name="whats_new_ok">Hidio</string>
     <string name="updates_hint">Mipetraka eo ambonin’ny fampiharana ny fanavaozana, avy ao anatin’ny fampiharana ihany, ary tsy mamafa ny lisitra, ny fanamarihana, ny voaloko, ny fikiranao ary ny Baiboly nalainao. Ao amin’ny pejy GitHub an’ny tetikasa (Releases) no mivoaka ny versiona vaovao.</string>
     <string-array name="whats_new_items">
+        <item>Hitady andalana: ny famaritana amin’ny teny anglisy dia mahita ny andalana na dia mamaky ny Baiboly malagasy na frantsay aza ianao (nampitahaina tamin’ny teny malagasy izy teo aloha, ka nanome an’i Jeremia 44 ny hoe “the man who climbed a tree to see Jesus”). Karohina ao amin’ny Baiboly anglisy ny teny, ary aseho ao amin’ny Baiboly nofidinao ny andalana.</item>
+        <item>Hitady andalana: raha samy hafa karazana ny valiny, fanontaniana iray (tantara, fampianarana, tononkalo na faminaniana) no mametraka io karazana io ho voalohany. Tsy misy afenina.</item>
         <item>Hitady andalana (Fikirana › Fanampiana amin’ny famakiana, tsy mandeha raha tsy novonoina): farito ny andalana tsy tsaroanao tsara (tantara, teny, hevitra) dia hahazo soso-kevitra, samy misy marika Mifanaraka mivantana, Mety mifanaraka na Andalana mifandray, miaraka amin’ny soratry ny Baiboly sy ny antony. Mila fakana eo amin’ny 17 Mo; ny filazana amin’ny anglisy dia karohina araka ny dikany sy ny teny, ny fiteny hafa araka ny teny ihany.</item>
         <item>Fanamarihana toriteny: Tso-drano no anaran’ny ampahany fitahiana amin’ny teny malagasy.</item>
         <item>Fikirana › Endrika pejy › Aseho ireo andininy voafidy ihany: ny andalana nosokafana avy amin’ny lisitra, fikarohana na rohy dia azo aseho irery, miaraka amin’ny rohy hamakiana ny toko manontolo.</item>
@@ -684,6 +686,7 @@
     <string name="tier_related">Andalana mifandray</string>
     <string name="finder_meaning">Dikany mitovy</string>
     <string name="finder_words">Teny iombonana: %1$s</string>
+    <string name="finder_words_in">Teny iombonana (%1$s): %2$s</string>
     <string name="finder_read">Vakio</string>
     <string name="finder_chapter">Ny toko manontolo</string>
     <!-- TODO native check (Malagasy): wording of the question and its choices, written without a native reviewer -->
