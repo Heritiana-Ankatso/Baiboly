@@ -198,8 +198,10 @@
     <string name="whats_new_ok">Hidio</string>
     <string name="updates_hint">Mipetraka eo ambonin’ny fampiharana ny fanavaozana, avy ao anatin’ny fampiharana ihany, ary tsy mamafa ny lisitra, ny fanamarihana, ny voaloko, ny fikiranao ary ny Baiboly nalainao. Ao amin’ny pejy GitHub an’ny tetikasa (Releases) no mivoaka ny versiona vaovao.</string>
     <string-array name="whats_new_items">
+        <item>Hitady andalana (Fikirana › Fanampiana amin’ny famakiana, tsy mandeha raha tsy novonoina): farito ny andalana tsy tsaroanao tsara (tantara, teny, hevitra) dia hahazo soso-kevitra, samy misy marika Mifanaraka mivantana, Mety mifanaraka na Andalana mifandray, miaraka amin’ny soratry ny Baiboly sy ny antony. Mila fakana eo amin’ny 17 Mo; ny filazana amin’ny anglisy dia karohina araka ny dikany sy ny teny, ny fiteny hafa araka ny teny ihany.</item>
+        <item>Fanamarihana toriteny: Tso-drano no anaran’ny ampahany fitahiana amin’ny teny malagasy.</item>
         <item>Fikirana › Endrika pejy › Aseho ireo andininy voafidy ihany: ny andalana nosokafana avy amin’ny lisitra, fikarohana na rohy dia azo aseho irery, miaraka amin’ny rohy hamakiana ny toko manontolo.</item>
-        <item>Fanamarihana toriteny amin’ny ampahany: ampio ampahany misy lohateny (Fiderana, Fotoana ho an’ny ankizy, Vavaka, Famakiana Baiboly, Fanatitra, Fanasan’ny Tompo, Toriteny, Fitahiana, na ny anao), samy manana andalana maro araka ny filana. Amin’ny fanamarihana foana, Filaharan’ny fotoam-pivavahana no mametraka ny ampahany mahazatra rehetra.</item>
+        <item>Fanamarihana toriteny amin’ny ampahany: ampio ampahany misy lohateny (Fiderana, Fotoana ho an’ny ankizy, Vavaka, Famakiana Baiboly, Fanatitra, Fanasan’ny Tompo, Toriteny, Tso-drano, na ny anao), samy manana andalana maro araka ny filana. Amin’ny fanamarihana foana, Filaharan’ny fotoam-pivavahana no mametraka ny ampahany mahazatra rehetra.</item>
         <item>Tsy eo intsony ny bokotra “Hiverina amin’ny toerako”: ny tsipika amin’ny fiangonana no mamerina ny andalana ao amin’ny lisitra.</item>
         <item>Sary famantarana vaovao: Baiboly misokatra misy hazofijaliana eo anelanelan’ny pejiny.</item>
         <item>Voalahatra araka ny fiteny ny Baiboly, avy amin’ny tranainy indrindra ka hatramin’ny vaovao indrindra (lisitry ny dikan-teny, Fikirana ary Topy maso).</item>
@@ -663,7 +665,27 @@
     <string name="part_offering">Fanatitra</string>
     <string name="part_communion">Fanasan’ny Tompo</string>
     <string name="part_sermon">Toriteny</string>
-    <string name="part_benediction">Fitahiana</string>
+    <string name="part_benediction">Tso-drano</string>
     <string name="part_other">Ampahany hafa…</string>
     <string name="part_name">Anaran’ny ampahany</string>
+    <string name="finder_setting">Hitady andalana</string>
+    <string name="finder_setting_hint">Faritano ny andalana tsy tsaroanao tsara dia hahazo soso-kevitra ianao. Mila fakana eo amin’ny 17 Mo; ny fikarohana araka ny dikany dia mamaky anglisy, ny teny kosa mandeha amin’ny soratra rehetra.</string>
+    <string name="finder_mode_words">Teny</string>
+    <string name="finder_mode_find">Hitady andalana</string>
+    <string name="finder_hint">Farito izay tsaroanao: tantara, teny, hevitra…</string>
+    <string name="finder_go">Hitady</string>
+    <string name="finder_none">Tsy nahita. Andramo ny teny hafa.</string>
+    <string name="finder_working">Mitady…</string>
+    <string name="finder_failed">Tsy voavaky ny fanondroana. Esory ao amin’ny Fikirana › Azo alaina dia alao indray.</string>
+    <string name="finder_intro">Soso-kevitra hoeo hojerena: ny teny aseho dia vakiana avy ao amin’ny Baiboly.</string>
+    <string name="finder_words_only">Karohina araka ny teny ihany: ny fikarohana araka ny dikany dia mamaky anglisy.</string>
+    <string name="tier_direct">Mifanaraka mivantana</string>
+    <string name="tier_possible">Mety mifanaraka</string>
+    <string name="tier_related">Andalana mifandray</string>
+    <string name="finder_meaning">Dikany mitovy</string>
+    <string name="finder_words">Teny iombonana: %1$s</string>
+    <string name="finder_read">Vakio</string>
+    <string name="finder_chapter">Ny toko manontolo</string>
+    <string name="pack_finder">Hitady andalana (fanondroana)</string>
+    <string name="pack_finder_note">Fikarohana araka ny dikany ho an’ny filazana amin’ny anglisy; mandeha amin’ny fiteny rehetra ny teny</string>
 </resources>

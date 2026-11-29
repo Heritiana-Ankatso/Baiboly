@@ -140,6 +140,7 @@ fun DownloadsSettings(vm: AppViewModel) {
             study.sortedBy { if (it.kind == "original") 0 else 1 }.forEach { p ->
                 val note = when (p.kind) {
                     "original" -> stringResource(R.string.pack_original_note)
+                    "finder" -> stringResource(R.string.pack_finder_note)
                     else -> mg.baiboly.data.CommentaryRepository.KNOWN.firstOrNull { it.id == p.id }?.let { "${it.author} · ${it.year}" }
                 }
                 PackRow(vm, p, note = note)

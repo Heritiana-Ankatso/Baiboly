@@ -928,6 +928,10 @@ def build(offline, openscriptures=True):
     print("Commentaries")
     sizes.update(C.build_commentaries(fetch, CROSSWIRE, conf_of, check_crosswire, CANONS, OSIS_IDS, L.Numbering(VMAP),
                                       ASSETS, P.PACK_VERSION, LICENCES, offline))
+    print("Find a passage (finder-en.db)")
+    sys.path.insert(0, os.path.join(ROOT, "tools", "finder"))
+    import build_finder as FD
+    sizes["finder-en.db"] = FD.build(fetch, ASSETS, P.PACK_VERSION, LICENCES, offline)
     write_reports(books, mism, lexicon, tagged_ids, kw, texts, mg_counts_map)
     sizes["study.db"] = os.path.getsize(sp)
     sizes["library.db"] = os.path.getsize(os.path.join(ASSETS, "library.db"))

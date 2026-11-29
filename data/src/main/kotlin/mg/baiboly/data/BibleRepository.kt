@@ -1,7 +1,10 @@
 package mg.baiboly.data
 
 import android.database.sqlite.SQLiteDatabase
+import mg.baiboly.core.finder.LexicalHits
+import mg.baiboly.core.finder.verseKey
 import mg.baiboly.core.text.TextNorm
+import kotlin.math.ln
 
 data class Translation(
     val id: String,
@@ -166,5 +169,63 @@ class BibleRepository(private val dbs: AssetDatabases) {
                 "WHERE verse_fts MATCH ? AND f.docid >= ? AND f.docid < ? ORDER BY f.docid LIMIT ?",
             arrayOf(match, lo.toString(), hi.toString(), limit.toString()),
         ).use { c -> buildList { while (c.moveToNext()) add(SearchHit(c.getInt(0), c.getInt(1), c.getInt(2), c.getString(3))) } }
+    }
+
+    private class Stats(val verses: Int, val avgWords: Double)
+    private val statsCache = HashMap<String, Stats>()
+
+    @Synchronized
+    private fun stats(t: Translation, db: SQLiteDatabase): Stats = statsCache.getOrPut(t.id) {
+        db.rawQuery(
+            "SELECT count(*), avg(length(text_norm) - length(replace(text_norm, ' ', '')) + 1) FROM verse WHERE id >= ? AND id < ?",
+            arrayOf(verseId(t.num, 0, 0, 0).toString(), verseId(t.num + 1, 0, 0, 0).toString()),
+        ).use { c -> if (c.moveToFirst()) Stats(c.getInt(0).coerceAtLeast(1), c.getDouble(1).takeIf { it > 0 } ?: 25.0) else Stats(1, 25.0) }
+    }
+
+    /**
+     * What the words of a description say about the verses of a text: BM25 per verse (k1 1.2, b 0.75) over the text's own
+     * full-text index, for the words that are not everywhere (more than [maxShare] of the verses: "the", "ny", "de").
+     * Works in every language the app has a text in; nothing is stored for it.
+     */
+    fun lexicalHits(translationId: String, query: String, maxShare: Double = 0.08, limit: Int = 4000): LexicalHits {
+        val words = TextNorm.norm(query).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 2 }.distinct()
+        if (words.isEmpty()) return LexicalHits.NONE
+        val t = translation(translationId)
+        val db = db(t)
+        val lo = verseId(t.num, 0, 0, 0)
+        val hi = verseId(t.num + 1, 0, 0, 0)
+        val st = stats(t, db)
+        val idf = LinkedHashMap<String, Double>()
+        for (w in words) {
+            val df = db.rawQuery(
+                "SELECT count(*) FROM verse_fts WHERE verse_fts MATCH ? AND docid >= ? AND docid < ?",
+                arrayOf(w, lo.toString(), hi.toString()),
+            ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+            if (df > 0 && df <= maxShare * st.verses) idf[w] = ln(1 + (st.verses - df + 0.5) / (df + 0.5))
+        }
+        if (idf.isEmpty()) return LexicalHits.NONE
+        val scores = HashMap<Int, Double>()
+        val terms = HashMap<Int, List<String>>()
+        db.rawQuery(
+            "SELECT v.book, v.chapter, v.verse, v.text_norm FROM verse_fts f JOIN verse v ON v.id = f.docid " +
+                "WHERE verse_fts MATCH ? AND f.docid >= ? AND f.docid < ? LIMIT ?",
+            arrayOf(idf.keys.joinToString(" OR "), lo.toString(), hi.toString(), limit.toString()),
+        ).use { c ->
+            val split = Regex("[^\\p{L}\\p{N}]+")
+            while (c.moveToNext()) {
+                val tokens = c.getString(3).split(split).filter { it.isNotEmpty() }
+                val len = tokens.size.coerceAtLeast(1)
+                val counts = HashMap<String, Int>()
+                for (x in tokens) if (x in idf) counts[x] = (counts[x] ?: 0) + 1
+                var score = 0.0
+                for ((w, tf) in counts) score += idf.getValue(w) * tf * 2.2 / (tf + 1.2 * (0.25 + 0.75 * len / st.avgWords))
+                if (score > 0) {
+                    val key = verseKey(c.getInt(0), c.getInt(1), c.getInt(2))
+                    scores[key] = score
+                    terms[key] = idf.keys.filter { it in counts }
+                }
+            }
+        }
+        return LexicalHits(scores, terms)
     }
 }

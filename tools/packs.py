@@ -52,7 +52,7 @@ DEBUG_ASSETS = os.path.join(ROOT, "app", "src", "debug", "assets", "databases")
 OUT = os.path.join(ROOT, "build", "packs")
 REPO = "Heritiana-Ankatso/Baiboly"
 
-PACK_VERSION = 13
+PACK_VERSION = 14
 MIN_PACK_VERSION = 13
 TAG = f"data-{PACK_VERSION}"
 URL = f"https://github.com/{REPO}/releases/download/{TAG}/{{}}"
@@ -61,7 +61,7 @@ COMMENTARY_MODULES = {"calvin": "CalvinCommentaries", "geneva": "Geneva", "mhcc"
 
 
 def is_pack(name):
-    return name.endswith(".db") and (name.startswith("text-") or name.startswith("commentary-") or name == "original.db")
+    return name.endswith(".db") and (name.startswith("text-") or name.startswith("commentary-") or name.startswith("finder-") or name == "original.db")
 
 
 def sha256(path):
@@ -97,6 +97,8 @@ def describe(name, path):
         with sqlite3.connect(f"file:{os.path.join(ASSETS, 'bible.db')}?mode=ro", uri=True) as db:
             row = db.execute("SELECT name, licence FROM translation WHERE id=?", (tid,)).fetchone()
         return "text", tid, row[0] if row else tid, row[1] if row else ""
+    if name.startswith("finder-"):
+        return "finder", m.get("lang", name[7:-3]), "Find a passage (English)", licence_of("potion-base-8M")
     if name.startswith("commentary-"):
         cid = m.get("id") or name[11:-3]
         return "commentary", cid, m.get("title", cid), licence_of("module " + COMMENTARY_MODULES.get(cid, cid))
