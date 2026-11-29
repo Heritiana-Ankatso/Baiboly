@@ -23,7 +23,6 @@
 
     <string name="previous_chapter">Chapitre précédent</string>
     <string name="next_chapter">Chapitre suivant</string>
-    <string name="back_to_my_place">Revenir à ma place</string>
     <string name="text_size">Taille du texte</string>
     <string name="chapter_label">%1$s %2$d</string>
     <string name="loading">Chargement…</string>
@@ -536,6 +535,9 @@
     <string name="flow_chapters">chapitre par chapitre</string>
     <string name="continuous_reading">Lecture continue</string>
     <string name="continuous_reading_hint">Le texte se poursuit d’un chapitre à l’autre en faisant défiler, sans coupure.</string>
+    <string name="passage_only">Afficher seulement le passage</string>
+    <string name="passage_only_hint">Un passage ouvert depuis une liste, une recherche ou un lien s’affiche seul. Désactivé : il est surligné dans son chapitre.</string>
+    <string name="read_whole_chapter">Lire tout le chapitre</string>
     <plurals name="n_events">
         <item quantity="one">%d événement</item>
         <item quantity="other">%d événements</item>
@@ -647,4 +649,16 @@
     <string name="catholic_needs_download">Ce livre est dans les Bibles catholiques : téléchargez-en une dans Réglages › Bible › Téléchargements.</string>
     <string name="tl_outside_bible">Hors Bible</string>
     <string name="tl_in_bible">Dans la Bible</string>
+    <string name="service_parts">Parties du culte</string>
+    <string name="part_order">Ordre du culte</string>
+    <string name="part_praise">Louange</string>
+    <string name="part_children">Moment des enfants</string>
+    <string name="part_prayer">Prière</string>
+    <string name="part_reading">Lecture biblique</string>
+    <string name="part_offering">Offrande</string>
+    <string name="part_communion">Sainte Cène</string>
+    <string name="part_sermon">Prédication</string>
+    <string name="part_benediction">Bénédiction</string>
+    <string name="part_other">Autre partie…</string>
+    <string name="part_name">Nom de la partie</string>
 </resources>

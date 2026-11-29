@@ -10,7 +10,7 @@ A free, silent Malagasy Bible for Android that works fully offline, built for tw
 | Mode | For | Bottom tabs | What changes |
 |---|---|---|---|
 | **Casual** (*Tsotra*) | Everyday reading | Read · Search · Library | Plain reading; Listen button if reading aloud is on |
-| **Church** (*Fiangonana*) | The service | Service · Books · Lists | Silent (no Listen), screen kept on; service list strip (a small ＋ adds a passage), one slim *previous / next passage* row (none until there is a list), *Back to my place*; selected verses go *To list* |
+| **Church** (*Fiangonana*) | The service | Service · Books · Lists | Silent (no Listen), screen kept on; service list strip (a small ＋ adds a passage), one slim *previous / next passage* row (none until there is a list); selected verses go *To list* |
 | **Study** (*Fianarana*) | Study | Read · Search · Dictionary · Map · Library | Tapping a verse number opens the original words (א / α) and the cross-references; *References* in the selection bar |
 
 **Navigation.** Standard Android patterns: a bottom navigation bar for the main pages, the chapter title opens the books (Old / New Testament tabs, then a chapter grid), the translation chip switches text, the gear opens Settings. *Library* gathers Notes, Highlights, History and Lists in tabs. Selecting verses replaces the tabs with an icon action bar (Copy, Note, Highlight, …).
@@ -56,7 +56,7 @@ Within a theme, the reader can also change the colour variant, the Bible typefac
 
 **Settings** (gear icon): theme and language at the top, then three sections of groups, each row saying what it is set to now and opening a page that slides in from the side. *Look*: **Appearance** (style, colours, interface size, keep the screen on), **Text** (size, typeface, titles, line spacing), **Page layout** (verses and continuous reading; alignment, word breaks, paragraphs; margins). *Bible and reading*: **Bible** (the **Tradition** choice, *Protestant* by default: 66 books, Catholic translations hidden, or *Catholic*: adds the Catholic translations and the deuterocanonical books; and the default text), **Downloads** (the other Bibles, Hebrew and Greek, commentaries: download, update, remove), **Reading aids** (reading aloud, *Quick look*). *The app*: **Updates** (*Check now*, *Download and install* in the app, *Check automatically*, off by default), Backup, About. A setting with a few choices unfolds them under its row in the theme's own form, not in a pop-up of another style.
 
-**Notes** (selected verses › Note, or the pencil in Church mode): a panel comes up from the foot of the screen, as Navy's menu comes in from the side, and goes back down the same way. It rests at half height, with the passage still in view and scrollable above it, or at full height; drag its grip, tap it, or use the arrows to go between half, full and away. A verse note is kept when the panel is put away (swipe down, the arrow, Back); the sermon note is saved as you type.
+**Notes** (selected verses › Note, or the pencil in Church mode): a panel comes up from the foot of the screen, as Navy's menu comes in from the side, and goes back down the same way. It rests at half height, with the passage still in view and scrollable above it, or at full height; drag its grip, tap it, or use the arrows to go between half, full and away. A verse note is kept when the panel is put away (swipe down, the arrow, Back); the sermon note is saved as you type. A sermon note is written in the parts of the service (*Parts of the service* under its tools bar: Praise, Children's time, Bible reading, Communion, Sermon… or your own), each with as many passages as it needs.
 
 **Quick look** (any mode): selecting verses shows a small card above the actions: by default the passage in another Bible (on *Automatic*: in the app's language if it differs from the Bible being read, else in the phone's language, else Malagasy, or French when reading Malagasy; or the one you choose) and the units it names, converted. Settings › Reading aids › *Quick look* chooses what it shows (another Bible, units, people and events, places, confessions citing it) and which Bible; a tap opens the full Study panel at that tab.
 
@@ -158,13 +158,13 @@ Every source passes an automatic licence check before it is used; see [docs/data
 | 1 | Project and silence | The manifest has no VIBRATE or network-state permission; INTERNET is declared only for the opt-in update check and the optional downloads, both on a tap. `check_silence.sh` runs before every build and fails it on any audio, vibration, haptic or sound-effect API, on those permissions (including in merged manifests), on INTERNET from any other source, and on network code outside the reviewed files of `update/` (the check, the in-app installer and the pack download). Compose haptics are replaced by a no-op. |
 | 2 | Text pipeline | `DataAcceptanceTest.task2_textPipeline`: Jaona 3:16, Salamo 1, 66 books, every translation |
 | 3 | Parser | `ReferenceParserTest` (15 tests) |
-| 4–9 | Reader, list strip, Add (4 taps), Browse and Back to my place, persistence, five-verse dry run | `UiAcceptanceTest.serviceDryRun` |
+| 4–9 | Reader, list strip, Add (4 taps), Browse and Return to the list passage, persistence, five-verse dry run | `UiAcceptanceTest.serviceDryRun` |
 | 10 | Chapter in 3 taps (title › book › chapter), History, search (`masina` → `masìna`) | `UiAcceptanceTest.menuNotesHighlights`, `DataAcceptanceTest.task10_searchIgnoresAccents` |
 | 11 | Notes and highlights survive restart; tapping an entry opens it | `UiAcceptanceTest.menuNotesHighlights` |
 | 12 | Backup and restore reproduce data exactly | `DataAcceptanceTest.task12_backupRoundTrip` |
 | 13 | Study pipeline: 2 Tim 2:25 → *acknowledging* = G1922 ἐπίγνωσις; gap report | `DataAcceptanceTest.task13_studyData`, [docs/reports/lexicon_gaps.md](docs/reports/lexicon_gaps.md) |
 | — | Modes and Tradition: Church mode is silent; Catholic/Protestant under Settings › Bible | `UiAcceptanceTest.churchModeIsSilent`, `UiAcceptanceTest.traditionInBibleSettings` |
-| 14 | α panel, entry, Found N verses → Malagasy text with Back to my place | `UiAcceptanceTest.studyPanel` |
+| 14 | α panel, entry, Found N verses → Malagasy text | `UiAcceptanceTest.studyPanel` |
 | — | Malagasy interface by default; switch, live change, kept after restart | `FreshInstallTest`, `UiAcceptanceTest.malagasyInterface` |
 | — | Default Bible in one tap; each text's own chapter numbering (KJV Malachi 4) | `UiAcceptanceTest.defaultBibleAndOwnChapterNumbering` |
 | — | Optional downloads: only Malagasy 1865 in the release APK; nothing downloads without a tap; checksum, network, space and cancel failures; migration from 1.11.0; remove | `PacksTest`, `DownloadsTest` |

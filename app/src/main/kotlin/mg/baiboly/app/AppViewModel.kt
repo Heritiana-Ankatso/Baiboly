@@ -423,6 +423,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var nextBlock by mutableStateOf<ChapterBlock?>(null)
         private set
 
+    /**
+     * Off (default): a passage opened from the list, a search or a link is shaded within its chapter.
+     * On: the reader shows just those verses, without the text around them (Books still opens whole chapters).
+     */
+    var passageOnly by mutableStateOf(prefs.getBoolean("passage_only", false))
+        private set
+
+    fun changePassageOnly(on: Boolean) {
+        passageOnly = on
+        prefs.edit().putBoolean("passage_only", on).apply()
+    }
+
     fun changeContinuousReading(on: Boolean) {
         continuousReading = on
         prefs.edit().putBoolean("continuous_reading", on).apply()
@@ -639,7 +651,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         chapterHighlights = target.highlights
         chapterNotes = target.notes
         if (forward) { previousBlock = here; nextBlock = null } else { nextBlock = here; previousBlock = null }
-        jumpedFromList = false
         location = ReaderLocation(book, chapterNo, null)
         persistState()
         val tid = target.text.translation
@@ -688,29 +699,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Opens a passage that is not the current list item (Browse, search, history…): Back to my place appears. */
+    /** Opens a passage that is not the current list item (Browse, search, history…). */
     fun openPassage(p: Passage) {
-        // a jump (a reference, a search result, Found N verses…): Back to my place is offered
-        jumpedFromList = true
         go(ReaderLocation(p.book, p.chapter, p), p)
         screen = Screen.Main
     }
 
-    /** A chapter chosen in Books: reading elsewhere on purpose, so Study mode drops Back to my place. */
+    /** A chapter chosen in Books. */
     fun openChapter(book: Int, chapter: Int) {
         openPassage(Passage(book, chapter))
-        jumpedFromList = false
     }
 
     /** Next chapter in reading order (Catholic order when the text has the deuterocanonical books). */
     fun nextChapter() {
-        jumpedFromList = false
         Canon.nextChapter(location.book, location.chapter, chapterCounts.ifEmpty { null })
             ?.let { (b, c) -> go(ReaderLocation(b, c, null), null) }
     }
 
     fun previousChapter() {
-        jumpedFromList = false
         Canon.previousChapter(location.book, location.chapter, chapterCounts.ifEmpty { null })
             ?.let { (b, c) -> go(ReaderLocation(b, c, null), null) }
     }
@@ -720,30 +726,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         get() = Canon.order(chapterCounts.keys.ifEmpty { null })
             .filter { tradition == Tradition.Catholic || !Canon.book(it).isDeuterocanonical }
 
-    /** True when the reader is not showing the current list item: show Back to my place. */
+    /** True when the reader is not showing the current list item (a swipe then returns to it first). */
     val isAway: Boolean
         get() {
             val item = list.currentItem ?: return false
             return location.focus != item.passage || location.book != item.passage.book || location.chapter != item.passage.chapter
         }
 
-    /**
-     * Set when the reader jumps away from the list passage; cleared when they go back, or read on
-     * elsewhere by choice (Books, previous / next chapter). Not saved: a restart clears it.
-     */
-    var jumpedFromList by mutableStateOf(false)
-        private set
-
-    /**
-     * Back to my place: in Church mode whenever the reader is away from the list passage; in Study
-     * mode only just after a jump from it. (Study mode used to show it whenever a list had a current
-     * passage, so after a service it stayed on every page.)
-     */
-    val showBackToMyPlace: Boolean
-        get() = isAway && (mode == AppMode.Church || (mode == AppMode.Study && jumpedFromList))
-
+    /** Returns to the list's current passage (the first swipe after leaving it does the same). */
     fun backToMyPlace() {
-        jumpedFromList = false
         list.currentItem?.let { go(ReaderLocation(it.passage.book, it.passage.chapter, it.passage), null) }
     }
 
@@ -1242,7 +1233,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun selectItem(index: Int) {
         if (index !in list.items.indices) return
-        jumpedFromList = false
         updateList(list.select(index))
         val p = list.items[index].passage
         go(ReaderLocation(p.book, p.chapter, p), p)
@@ -1642,6 +1632,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         justify = prefs.getBoolean("text_justify", true)
         hyphenate = prefs.getBoolean("text_hyphenate", true)
         continuousReading = prefs.getBoolean("continuous_reading", true)
+        passageOnly = prefs.getBoolean("passage_only", false)
         paragraphBreak = enumPref("paragraph_break", ParagraphBreak.Indent)
         pageMargin = enumPref("page_margin", PageMargin.Normal)
         uiDensity = enumPref("ui_density", UiDensity.Compact)

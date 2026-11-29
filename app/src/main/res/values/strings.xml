@@ -28,7 +28,6 @@
     <!-- Reader -->
     <string name="previous_chapter">Previous chapter</string>
     <string name="next_chapter">Next chapter</string>
-    <string name="back_to_my_place">Back to my place</string>
     <string name="text_size">Text size</string>
     <string name="chapter_label">%1$s %2$d</string>
     <string name="loading">Loading…</string>
@@ -553,6 +552,9 @@
     <string name="flow_chapters">chapter by chapter</string>
     <string name="continuous_reading">Continuous reading</string>
     <string name="continuous_reading_hint">The text runs on from one chapter to the next as you scroll, without a break.</string>
+    <string name="passage_only">Show only the passage</string>
+    <string name="passage_only_hint">A passage opened from a list, a search or a link is shown alone. Off: it is shaded within its chapter.</string>
+    <string name="read_whole_chapter">Read the whole chapter</string>
     <plurals name="n_events">
         <item quantity="one">%d event</item>
         <item quantity="other">%d events</item>
@@ -664,4 +666,16 @@
     <string name="catholic_needs_download">This book is in the Catholic Bibles: download one in Settings › Bible › Downloads.</string>
     <string name="tl_outside_bible">Outside the Bible</string>
     <string name="tl_in_bible">In the Bible</string>
+    <string name="service_parts">Parts of the service</string>
+    <string name="part_order">Order of service</string>
+    <string name="part_praise">Praise</string>
+    <string name="part_children">Children’s time</string>
+    <string name="part_prayer">Prayer</string>
+    <string name="part_reading">Bible reading</string>
+    <string name="part_offering">Offering</string>
+    <string name="part_communion">Communion</string>
+    <string name="part_sermon">Sermon</string>
+    <string name="part_benediction">Benediction</string>
+    <string name="part_other">Other part…</string>
+    <string name="part_name">Name of the part</string>
 </resources>

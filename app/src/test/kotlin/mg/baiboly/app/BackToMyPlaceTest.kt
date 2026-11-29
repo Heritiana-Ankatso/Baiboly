@@ -14,8 +14,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Regression: in Study mode, "Back to my place" stayed on every page once a service list had a
- * current passage. It is meant for Church mode, and in Study mode only just after a jump.
+ * The floating "Back to my place" button is gone (the service strip already returns to the list
+ * passage). Returning to it still works: [AppViewModel.backToMyPlace], and the first swipe away from it.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w400dp-h860dp-xxhdpi")
@@ -33,37 +33,20 @@ class BackToMyPlaceTest {
 
     private fun buttonShown() = rule.onAllNodesWithTag("back-to-place").fetchSemanticsNodes().isNotEmpty()
 
-    @Test fun studyModeShowsItOnlyAfterAJump() {
+    @Test fun noFloatingButtonInAnyMode() {
         settle { vm.chapter != null }
         val item = Passage(60, 2, 4, 7) // 1 Pet 2:4-7, the list passage of a service
         vm.addToList(listOf(item))
         settle { vm.location.focus == item }
-
-        // Study mode, reading elsewhere by choice (Books, chapter buttons): no button
-        vm.changeMode(AppMode.Study)
-        vm.openChapter(40, 1)
-        settle { vm.chapter?.book == 40 }
-        assertTrue(vm.isAway)
-        assertFalse(vm.showBackToMyPlace); assertFalse(buttonShown())
-        vm.nextChapter()
-        settle { vm.chapter?.chapter == 2 }
-        assertFalse(vm.showBackToMyPlace)
-
-        // a jump (reference, search, Found N verses): the button is offered ...
-        vm.openPassage(Passage(45, 1, 28, 28))
-        settle { vm.chapter?.book == 45 }
-        assertTrue(vm.showBackToMyPlace); assertTrue(buttonShown())
-        // ... and goes once the reader turns to the next chapter
-        vm.nextChapter()
-        settle { vm.chapter?.chapter == 2 }
-        assertFalse(vm.showBackToMyPlace); assertFalse(buttonShown())
-
-        // Church mode: always while away from the list passage
-        vm.changeMode(AppMode.Church)
-        settle()
-        assertTrue(vm.showBackToMyPlace)
+        for (m in listOf(AppMode.Church, AppMode.Study)) {
+            vm.changeMode(m)
+            vm.openPassage(Passage(45, 1, 28, 28))
+            settle { vm.chapter?.book == 45 }
+            assertTrue(vm.isAway)
+            assertFalse(buttonShown(), "no floating button in $m")
+        }
         vm.backToMyPlace()
         settle { vm.location.focus == item }
-        assertFalse(vm.showBackToMyPlace)
+        assertFalse(vm.isAway)
     }
 }

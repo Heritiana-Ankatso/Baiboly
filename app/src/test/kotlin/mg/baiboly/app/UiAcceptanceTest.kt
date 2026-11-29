@@ -177,7 +177,7 @@ class UiAcceptanceTest {
         tag("next-chapter").tap()
         waitFor { vm.chapter?.book == 49 && vm.chapter?.chapter == 3 }
         assertTrue(vm.isAway)
-        tag("back-to-place").tap()
+        rule.runOnUiThread { vm.backToMyPlace() }
         waitFor { Passage(49, 2, 8, 9).at() && !vm.isAway }
 
         // Service bar: next passage in one tap.
@@ -197,7 +197,7 @@ class UiAcceptanceTest {
         waitFor { Passage(45, 5, 8, 8).at() && vm.chapter?.book == 45 }
         assertTrue(vm.isAway)
         assertEquals(5, vm.list.items.size, "Open without adding must not add")
-        tag("back-to-place").tap()
+        rule.runOnUiThread { vm.backToMyPlace() }
         waitFor { Passage(49, 2, 8, 9).at() && vm.chapter?.book == 49 }
         assertFalse(vm.isAway)
 
@@ -247,7 +247,7 @@ class UiAcceptanceTest {
         waitFor { Passage(45, 1, 28, 28).at() && vm.chapter?.book == 45 }
         assertEquals("mg1865", vm.translationId, "Found N verses opens the Malagasy text")
         assertTrue(vm.isAway)
-        tag("back-to-place").assertExists()
+        tag("back-to-place").assertDoesNotExist()
     }
 
     /** Tasks 10–11: three taps to a chapter from the title; notes and highlights survive a restart. */

@@ -954,6 +954,16 @@ private fun PageLayoutSettings(vm: AppViewModel) {
             }
             androidx.compose.material3.Switch(checked = vm.continuousReading, onCheckedChange = null)
         }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { vm.changePassageOnly(!vm.passageOnly) }.testTag("settings-passage-only"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(stringResource(R.string.passage_only), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.passage_only_hint), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            }
+            androidx.compose.material3.Switch(checked = vm.passageOnly, onCheckedChange = null)
+        }
     }
     SettingsHeading(stringResource(R.string.settings_paragraphs))
     Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
