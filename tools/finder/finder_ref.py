@@ -37,6 +37,14 @@ def books(q):
 _FE = (HERE.parents[1] / "core/src/main/kotlin/mg/baiboly/core/finder/FinderEngine.kt").read_text(encoding="utf-8")
 SECTION_WEIGHT = float(re.search(r"SECTION_WEIGHT = ([0-9.]+)", _FE).group(1))
 DESC_VOTES = True
+BOTH_MEANING_VOTE = False
+TWO_WORDS = True
+def _stem(w):
+    """help, helps, helped, helping -> help: one word for the two-words rule."""
+    for suf in ("ing", "ed", "es", "s"):
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            return w[: -len(suf)]
+    return w
 DESC_WEIGHT = float(re.search(r"DESCRIPTION_WEIGHT = ([0-9.]+)", _FE).group(1))
 DESC_TOP = int(re.search(r"DESCRIPTION_TOP = ([0-9]+)", _FE).group(1))
 DESC_SPAN = int(re.search(r"DESCRIPTION_SPAN = ([0-9]+)", _FE).group(1))
@@ -78,8 +86,10 @@ class Finder:
             df = self.t.execute("SELECT count(*) FROM verse_fts WHERE verse_fts MATCH ?", (w,)).fetchone()[0]
             if 0 < df <= max_df * self.N:
                 idf[w] = weights[w] * math.log(1 + (self.N - df + .5) / (df + .5)); keep.append(w)
-        if not keep: return {}
-        sc = {}
+        if not keep:
+            self._last_terms = {}
+            return {}
+        sc, terms = {}, {}
         for vid, book, ch, v, tn in self.t.execute(
                 "SELECT v.id, v.book, v.chapter, v.verse, v.text_norm FROM verse_fts f JOIN verse v ON v.id = f.docid WHERE verse_fts MATCH ?",
                 (" OR ".join(keep),)):
@@ -88,6 +98,8 @@ class Finder:
                 tf = ws.count(w)
                 if tf: s += idf[w] * tf * (k1 + 1) / (tf + k1 * (1 - b + b * L / self.avg))
             sc[(book, ch, v)] = s
+            terms[(book, ch, v)] = [w for w in keep if w in ws]
+        self._last_terms = terms
         return sc
 
     def sections(self):
@@ -167,6 +179,7 @@ class Finder:
         keep = books(q)
         ok = (lambda i: self.units[i][1] in keep) if keep else (lambda i: True)
         static_all, e5_all, lex_rank, sec_rank, ev = [], [], [], [], None
+        self._lexterms = {}
         if dense:
             qv = self.encode(tokenizer, q)
             if qv is not None:
@@ -180,6 +193,7 @@ class Finder:
         desc_rank = self.desc_rank(ev, dense_all, ok) if e5_all and self.desc() is not None else []
         if lex:
             vs = self.lexical(q, expand_en=dense)  # English descriptions (the ones read by meaning) are expanded
+            self._lexterms = self._last_terms
             if vs:
                 sc = {}
                 for i, (kind, b, c, v1, v2) in enumerate(self.units):
@@ -204,10 +218,24 @@ class Finder:
         units = [UU(u) for u in self.units]
         got = B.dedupe(order, units, top)
         lists = [L for L in (dense_rank, lex_rank, sec_rank) if L]
-        tops = [B.dedupe(dense_rank, units, 3) + B.dedupe(second, units, 3), B.dedupe(lex_rank, units, 3), B.dedupe(sec_rank, units, 3),
+        typed = set(expand(q)) if dense else set(words(q))
+        if dense:
+            typed = {w for w in typed if expand(q).get(w) == 1.0}
+        def stems(u):
+            k, b, c, v1, v2 = self.units[u]
+            ws = set()
+            for v in range(v1, v2 + 1):
+                ws |= set(self._lexterms.get((b, c, v), ()))
+            return {_stem(w) for w in ws & typed}
+        lex_vote = [u for u in lex_rank if not TWO_WORDS or len(stems(u)) >= 2]
+        lex_top_strict = B.dedupe(lex_vote, units, 3)
+        tops = [B.dedupe(dense_rank, units, 3) + (B.dedupe(second, units, 3) if BOTH_MEANING_VOTE else []), B.dedupe(lex_rank, units, 3), B.dedupe(sec_rank, units, 3),
                 B.dedupe(desc_rank, units, 3) if DESC_VOTES else []]
         def agree(u): return sum(any(B.overlaps(units[t], [(units[u].book, (units[u].ch, units[u].v1), (units[u].ch, units[u].v2))]) for t in T) for T in tops)
-        tiers = ["Direct" if agree(u) >= 2 else "Possible" if agree(u) == 1 else "Related" for u in got]
+        def strict(u):  # the word vote for Direct needs two different words of the description
+            span = [(units[u].book, (units[u].ch, units[u].v1), (units[u].ch, units[u].v2))]
+            return sum(any(B.overlaps(units[t], span) for t in T) for T in (tops[0], lex_top_strict, tops[2], tops[3]))
+        tiers = ["Direct" if strict(u) >= 2 else "Possible" if agree(u) >= 1 else "Related" for u in got]
         pairs = sorted(zip(got, tiers), key=lambda x: x[1] == "Related")  # Related after the rest, as FinderEngine
         if not with_tiers: return [u for u, _ in pairs], lists
         return [u for u, _ in pairs], lists, [t for _, t in pairs]

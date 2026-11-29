@@ -132,8 +132,12 @@ draft queries and the retellings (`tools/finder_eval/retell_en_fr_mg.jsonl`); hi
   (cosine 1.000000 on the index's 12 check descriptions). 0.04-0.22 s per description on a 4-core JVM.
 * Descriptions (`tools/finder/descriptions.py`): 31,868 sentences of Easton and lines of Nave that cite verses, matched
   by e5; the 30 closest cite the passages of a fifth ranking. Weights 1 and 2 were worse than 0.5.
-* Tiers count four kinds of evidence (meaning, words, headings, descriptions; Direct = two agree) and the results no
-  evidence supports (Related) come after the others: better or equal on every set (English drafts @1 0.80, @3 0.91;
-  French retellings @3 0.75). A leader marked Direct was right 98/116 (84%) in English, 70/81 (86%) in French;
-  Possible 19/31 and 29/66.
+* Tiers count four kinds of evidence (meaning = e5's top three, words, headings, descriptions); Direct needs two, and the
+  word evidence counts towards Direct only when the passage shares two different words with the description (help/helps
+  count once); the results no evidence supports (Related) come after the others. Final: English drafts 0.80 / 0.90 /
+  0.98, English retellings 0.65 / 0.85 / 1.00, French drafts 0.67 / 0.82 / 0.88, French retellings 0.60 / 0.75 / 0.80.
+  A leader marked Direct was right 92/104 (88%) in English, 71/81 (88%) in French; Possible 25/43 and 28/66; none of the
+  six sayings that are not in the Bible (3 English, 3 French) gets a Direct match (with the static model's top three as
+  a second meaning vote and one shared word enough, two did: "Cleanliness is next to godliness", "God helps those who
+  help themselves").
 * Cost: the Find a passage download grows from 17 MB to about 78 MB (96 MB on the phone).

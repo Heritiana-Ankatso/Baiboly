@@ -60,8 +60,9 @@ data class FinderResult(
  * gets a tier from how many kinds of evidence (meaning, words, headings, descriptions) put it in their top three. [books] limits the search ("in the Old Testament").
  *
  * Measured (tools/finder/finder_ref.py mirrors this class; docs/finder-benchmark.md): 147 draft English queries, the right
- * passage first 80% of the time, in the first three 91%, in the first ten 98%; a leader marked Direct was right 84% of
- * the time (French 86%), Possible about 60%. These are tiers, not percentages.
+ * passage first 80% of the time, in the first three 90%, in the first ten 98%; a leader marked Direct was right 88% of
+ * the time (French 88%), Possible about 50%; none of the six sayings that are not in the Bible gets a Direct match.
+ * These are tiers, not percentages.
  * The model proposes where to look; the Bible text, read from the database, says what is there.
  */
 class FinderEngine(
@@ -110,19 +111,27 @@ class FinderEngine(
                 .filter { it.first.isNotEmpty() },
         )
         val picked = distinct(fused, top)
-        val denseTop = distinct(dense, AGREE) + distinct(second, AGREE)
+        // the meaning vote is e5's when it read the description (the static model's top three as well made agreement too
+        // easy: "Cleanliness is next to godliness" became a direct match)
+        val denseTop = distinct(dense, AGREE)
         val lexTop = distinct(lexRank, AGREE)
         val sectionTop = distinct(sectionRank, AGREE)
         val describedTop = distinct(described, AGREE)
+        // for a direct match the words must share at least two different words with the description: one ("helps") is
+        // not agreement ("God helps those who help themselves" is not in the Bible, Isaiah 50:7 only says "the Lord GOD
+        // helps me")
+        val lexTopStrict = distinct(lexRank.filter { u -> stems(termsOf(index.units[u], lexical)).size >= 2 }, AGREE)
         val results = picked.map { u ->
             val inDense = denseTop.any { overlaps(it, u) }
             val inLex = lexTop.any { overlaps(it, u) }
+            val inLexStrict = lexTopStrict.any { overlaps(it, u) }
             val inSection = sectionTop.any { overlaps(it, u) }
             val inDescribed = describedTop.any { overlaps(it, u) }
-            val agree = listOf(inDense, inLex, inSection, inDescribed).count { it }
+            val strict = listOf(inDense, inLexStrict, inSection, inDescribed).count { it }
+            val any = listOf(inDense, inLex, inSection, inDescribed).count { it }
             val tier = when {
-                agree >= 2 -> MatchTier.Direct
-                agree == 1 -> MatchTier.Possible
+                strict >= 2 -> MatchTier.Direct
+                any >= 1 -> MatchTier.Possible
                 else -> MatchTier.Related
             }
             val unit = index.units[u]
@@ -203,6 +212,12 @@ class FinderEngine(
         for ((r, w) in rankings) r.forEachIndexed { i, u -> score[u] = (score[u] ?: 0.0) + w / (RRF_K + i + 1) }
         return score.keys.sortedWith(compareByDescending<Int> { score[it] }.thenBy { it })
     }
+
+    /** help, helps, helped, helping: one word for the two-words rule. */
+    private fun stems(words: List<String>): Set<String> = words.map { w ->
+        val suf = listOf("ing", "ed", "es", "s").firstOrNull { w.endsWith(it) && w.length - it.length >= 3 }
+        if (suf == null) w else w.dropLast(suf.length)
+    }.toSet()
 
     /** The first [n] units of [ranked] that do not overlap one already kept. */
     private fun distinct(ranked: List<Int>, n: Int): List<Int> {
