@@ -28,7 +28,6 @@
     <!-- Reader -->
     <string name="previous_chapter">Previous chapter</string>
     <string name="next_chapter">Next chapter</string>
-    <string name="back_to_my_place">Back to my place</string>
     <string name="text_size">Text size</string>
     <string name="chapter_label">%1$s %2$d</string>
     <string name="loading">Loading…</string>
@@ -214,6 +213,9 @@
     <string name="whats_new_ok">Close</string>
     <string name="updates_hint">Updates install over the app, from within the app, and keep your lists, notes, highlights, settings and downloaded Bibles. New versions are published on the project’s GitHub page (Releases).</string>
     <string-array name="whats_new_items">
+        <item>Settings › Page layout › Show only the passage: a passage opened from the list, a search or a link can be shown alone, with a link to read the whole chapter.</item>
+        <item>Sermon notes in parts: add a titled part (Praise, Children’s time, Prayer, Bible reading, Offering, Communion, Sermon, Benediction, or your own), each with as many passages as it needs. On an empty note, Order of service lays out all the usual parts.</item>
+        <item>The floating “Back to my place” button is gone: the service strip already brings you back to the list passage.</item>
         <item>New app icon: an open Bible with a cross between its pages.</item>
         <item>The Bibles are listed by language, each from the oldest to the most recent (in the translation menu, Settings and the Quick look).</item>
         <item>The timeline scrolls smoothly: it no longer lags, and a quick swipe carries on and slows down; a touch stops it.</item>
@@ -553,6 +555,9 @@
     <string name="flow_chapters">chapter by chapter</string>
     <string name="continuous_reading">Continuous reading</string>
     <string name="continuous_reading_hint">The text runs on from one chapter to the next as you scroll, without a break.</string>
+    <string name="passage_only">Show only the passage</string>
+    <string name="passage_only_hint">A passage opened from a list, a search or a link is shown alone. Off: it is shaded within its chapter.</string>
+    <string name="read_whole_chapter">Read the whole chapter</string>
     <plurals name="n_events">
         <item quantity="one">%d event</item>
         <item quantity="other">%d events</item>
@@ -664,4 +669,16 @@
     <string name="catholic_needs_download">This book is in the Catholic Bibles: download one in Settings › Bible › Downloads.</string>
     <string name="tl_outside_bible">Outside the Bible</string>
     <string name="tl_in_bible">In the Bible</string>
+    <string name="service_parts">Parts of the service</string>
+    <string name="part_order">Order of service</string>
+    <string name="part_praise">Praise</string>
+    <string name="part_children">Children’s time</string>
+    <string name="part_prayer">Prayer</string>
+    <string name="part_reading">Bible reading</string>
+    <string name="part_offering">Offering</string>
+    <string name="part_communion">Communion</string>
+    <string name="part_sermon">Sermon</string>
+    <string name="part_benediction">Benediction</string>
+    <string name="part_other">Other part…</string>
+    <string name="part_name">Name of the part</string>
 </resources>

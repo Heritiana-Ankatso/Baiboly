@@ -62,7 +62,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -91,7 +90,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import mg.baiboly.app.ChapterBlock
 import androidx.compose.runtime.setValue
-import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.School
@@ -291,22 +289,6 @@ fun MainScreen(vm: AppViewModel) {
                         onOpen = { tab -> toolsTab = tab; toolsPassage = qp },
                         onClose = { quickLookClosed = true },
                         modifier = Modifier.align(Alignment.BottomCenter),
-                    )
-                }
-                // Church, and Study after a jump (Found N verses): one tap back to the list passage.
-                if (vm.showBackToMyPlace) {
-                    ExtendedFloatingActionButton(
-                        onClick = { vm.backToMyPlace() },
-                        icon = { Icon(Icons.AutoMirrored.Outlined.Undo, null) },
-                        text = {
-                            Text(
-                                stringResource(R.string.back_to_my_place) + "  " + (vm.list.currentItem?.passage?.label() ?: ""),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        },
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 74.dp).heightIn(min = 48.dp).testTag("back-to-place"),
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
                     )
                 }
             }
@@ -741,20 +723,24 @@ private fun Reader(
         margin = when (vm.pageMargin) { PageMargin.Narrow -> 8.dp; PageMargin.Normal -> 14.dp; PageMargin.Wide -> 26.dp },
         lang = lang,
     )
+    val focus = vm.location.focus?.takeIf { it.book == vm.location.book && it.chapter == vm.location.chapter && !it.isWholeChapter }
+    // "Show only the passage" (Settings › Page layout): the verses of the passage alone, with no chapter around them
+    val only = focus?.takeIf { vm.passageOnly }
     // continuous reading: the chapters before and after run on above and below the one being read
     val blocks = listOfNotNull(
-        vm.previousBlock?.takeIf { vm.continuousReading && ch != null },
+        vm.previousBlock?.takeIf { vm.continuousReading && ch != null && only == null },
         ch?.let { ChapterBlock(it, vm.chapterHighlights, vm.chapterNotes) },
-        vm.nextBlock?.takeIf { vm.continuousReading && ch != null },
+        vm.nextBlock?.takeIf { vm.continuousReading && ch != null && only == null },
     ).filter { it.text.translation == ch?.translation }.distinctBy { it.text.book to it.text.chapter }
-    val rows: List<Placed> = remember(blocks.map { System.identityHashCode(it.text) }, lang, paragraphs) {
+    val rows: List<Placed> = remember(blocks.map { System.identityHashCode(it.text) }, lang, paragraphs, only) {
         buildList {
             for (b in blocks) {
                 val c = b.text
                 val out = mutableListOf<ReaderRow>()
-                out.add(ReaderRow.Title(Canon.book(c.book).name(lang), c.chapter))
+                if (only == null) out.add(ReaderRow.Title(Canon.book(c.book).name(lang), c.chapter))
                 val section = mutableListOf<ReaderRow.Verse>()
                 for (v in c.verses) {
+                    if (only != null && !only.contains(v.verse)) continue
                     val heads = c.headings[v.verse]
                     if (paragraphs && heads != null && section.isNotEmpty()) { out.addParagraphs(section); section.clear() }
                     heads?.forEach { out.add(ReaderRow.Heading(it)) }
@@ -767,7 +753,6 @@ private fun Reader(
     }
     val annotations = blocks.associate { (it.text.book to it.text.chapter) to it }
     fun isCurrent(r: Placed) = ch != null && r.book == ch.book && r.chapter == ch.chapter
-    val focus = vm.location.focus?.takeIf { it.book == vm.location.book && it.chapter == vm.location.chapter && !it.isWholeChapter }
     val latestRows by rememberUpdatedState(rows)
     val latestFocus by rememberUpdatedState(focus)
     LaunchedEffect(vm.scrollRequest) {
@@ -861,7 +846,7 @@ private fun Reader(
             val hls = if (current) highlights else block?.highlights.orEmpty()
             val nts = if (current) notes else block?.notes.orEmpty()
             val sel = if (current) selected else emptySet()
-            val foc: (Int) -> Boolean = { v -> current && ((!vm.focusDismissed && focus?.contains(v) == true) || reading == v) }
+            val foc: (Int) -> Boolean = { v -> current && ((only == null && !vm.focusDismissed && focus?.contains(v) == true) || reading == v) }
             // a tap in the chapter above or below makes it the chapter being read, then acts on it
             val tap: (Int) -> Unit = { v -> if (!current) vm.scrolledInto(pl.book, pl.chapter); onVerseTap(v) }
             val numberTap: (Int) -> Unit = { v -> if (!current) vm.scrolledInto(pl.book, pl.chapter); onNumberTap(v) }
@@ -916,6 +901,14 @@ private fun Reader(
                     onNoteTap = onNoteTap,
                     tagPrefix = if (current) "" else "${pl.book}:${pl.chapter}:",
                 )
+            }
+        }
+        // the passage alone is on the page: one tap to the chapter around it
+        if (only != null && ch != null) item(key = "whole-chapter") {
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                TextButton(onClick = { vm.openChapter(ch.book, ch.chapter) }, modifier = Modifier.heightIn(min = 48.dp).testTag("read-whole-chapter")) {
+                    Text(stringResource(R.string.read_whole_chapter), style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
         if (pageStyle && !vm.continuousReading) item(key = "footer") { ChapterFooterLinks(vm) }

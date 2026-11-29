@@ -248,6 +248,9 @@ private fun DocumentEditor(vm: AppViewModel, requestClose: (finish: () -> Unit) 
         body = TextFieldValue(new, TextRange(caret))
     }
 
+    /** A titled part of the service ("## Praise"): a section of its own, at the caret. */
+    fun insertPart(title: String) { insert("## ${title.trim()}\n", block = true) }
+
     /** Starts the current line with [mark] ("# ", "- ", "1. ", "> "), or takes it off when it is there. */
     fun lineMark(mark: String) {
         val t = body.text
@@ -354,6 +357,12 @@ private fun DocumentEditor(vm: AppViewModel, requestClose: (finish: () -> Unit) 
                             }
                         }
                     }
+                    if (!study) ServiceParts(
+                        onPart = { title, withVerse -> insertPart(title); if (withVerse) dialog = "verse" },
+                        onOrder = { text -> body = TextFieldValue(text, TextRange(text.length)) },
+                        onOther = { dialog = "part" },
+                        empty = body.text.isBlank(),
+                    )
                     if (study) StudyOutline(body.text) { line, up -> body = TextFieldValue(NoteMarkup.moveSection(body.text, line, up), body.selection) }
                     if (study && body.text.isBlank()) StudyTemplates { body = TextFieldValue(it, TextRange(it.length)) }
                     OutlinedTextField(
@@ -373,6 +382,7 @@ private fun DocumentEditor(vm: AppViewModel, requestClose: (finish: () -> Unit) 
     chrome(title, actions, { close() }, editorBody)
     when (dialog) {
         "verse" -> VerseLinkDialog(vm, study, onDismiss = { dialog = null }) { insert(it); dialog = null }
+        "part" -> PartNameDialog(onDismiss = { dialog = null }) { insertPart(it); dialog = null }
         "person" -> PickDialog(vm, "person", onDismiss = { dialog = null }) { insert(it); dialog = null }
         "event" -> PickDialog(vm, "event", onDismiss = { dialog = null }) { insert(it); dialog = null }
     }
@@ -430,6 +440,52 @@ private fun DocumentDetails(vm: AppViewModel, doc: NoteDocument, study: Boolean,
             dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.cancel)) } },
         ) { androidx.compose.material3.DatePicker(state) }
     }
+}
+
+/**
+ * A service has many parts. Each chip starts a titled section of the note (Praise, Children's time, Bible
+ * reading, Communion, Sermon…); the reading and the sermon go straight on to the passage(s) they use, and any
+ * part can hold as many passages as it needs (the verse tool takes "Jao 3: 16; Rom 8: 28-30"). On an empty note
+ * one chip lays out the usual order of service.
+ */
+@Composable
+private fun ServiceParts(onPart: (title: String, withVerse: Boolean) -> Unit, onOrder: (String) -> Unit, onOther: () -> Unit, empty: Boolean) {
+    val parts = listOf(
+        stringResource(R.string.part_praise) to false,
+        stringResource(R.string.part_children) to false,
+        stringResource(R.string.part_prayer) to false,
+        stringResource(R.string.part_reading) to true,
+        stringResource(R.string.part_offering) to false,
+        stringResource(R.string.part_communion) to false,
+        stringResource(R.string.part_sermon) to true,
+        stringResource(R.string.part_benediction) to false,
+    )
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Text(stringResource(R.string.service_parts), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.horizontalScroll(rememberScrollState()).testTag("doc-parts"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (empty) androidx.compose.material3.AssistChip(
+                onClick = { onOrder(parts.joinToString("\n") { "## " + it.first + "\n" }) },
+                label = { Text(stringResource(R.string.part_order)) }, modifier = Modifier.testTag("part-order"),
+            )
+            parts.forEachIndexed { i, (name, withVerse) ->
+                androidx.compose.material3.AssistChip(onClick = { onPart(name, withVerse) }, label = { Text(name) }, modifier = Modifier.testTag("part:$i"))
+            }
+            androidx.compose.material3.AssistChip(onClick = onOther, label = { Text(stringResource(R.string.part_other)) }, modifier = Modifier.testTag("part-other"))
+        }
+    }
+}
+
+/** The name of a part that is not one of the usual ones (Announcements, Testimony, Choir…). */
+@Composable
+private fun PartNameDialog(onDismiss: () -> Unit, onInsert: (String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    LocalizedAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.part_other)) },
+        text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.part_name)) }, modifier = Modifier.testTag("part-name")) },
+        confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { onInsert(name) }, modifier = Modifier.testTag("part-add")) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** The study's headings, each section movable up or down (with what it contains). */

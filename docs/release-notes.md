@@ -1,3 +1,11 @@
+## Baiboly 1.13.0
+
+**Install:** update from Settings › Updates › *Download and install*, or download the APK below. Your lists, notes, highlights, settings and downloaded Bibles are kept. No data change: the optional downloads stay those of *data-13*.
+
+* **"Back to my place" button removed.** The floating button repeated the service strip's current passage; the strip, and the first swipe away from a passage, still bring you back.
+* **Settings › Page layout › Show only the passage.** Off (default): a passage opened from the list, a search or a link is shaded within its chapter. On: only its verses are on the page, with a *Read the whole chapter* link under them.
+* **Sermon notes in parts.** A service has many parts: under the tools bar, *Parts of the service* adds a titled section (Praise, Children's time, Prayer, Bible reading, Offering, Communion, Sermon, Benediction, or a part of your own). The reading and the sermon go straight on to the passage(s) they use, and every part can cite as many passages as it needs (*Jao 3: 16; Rom 8: 28-30*). On an empty note, *Order of service* lays out all the usual parts. Parts are ordinary `##` sections, so preview and export (Markdown, text, HTML, Word, PDF) already handle them; existing notes are unchanged.
+
 ## Baiboly 1.12.2
 
 **Install:** update from Settings › Updates › *Download and install*, or download the APK below. Your lists, notes, highlights, settings and downloaded Bibles are kept. No data change: the optional downloads stay those of *data-13*.
