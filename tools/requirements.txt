@@ -2,3 +2,6 @@
 Pillow==12.3.0
 # ... and the confessions and catechisms (Reformed Standards compendium) are YAML
 PyYAML==6.0.3
+# ... and the index of Find a passage (tools/finder/build_finder.py)
+numpy==2.5.3
+tokenizers==0.23.3

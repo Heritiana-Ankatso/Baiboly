@@ -66,7 +66,8 @@ def main():
             heads.setdefault((b, c), {}).setdefault(v, []).append((1, ""))
     units = [u for u in build_units(chapters, heads) if u.kind in a.kinds.split(",")]
     print(f"{len(units)} units", {k: sum(1 for u in units if u.kind == k) for k in a.kinds.split(',')})
-    emb = Embedder(a.models_dir, a.model)
+    from embed import make
+    emb = make(a.models_dir, a.model)
     cp = f"{a.cache}/{a.tr}-{a.model}-{a.kinds.replace(',', '_')}.npy"
     if os.path.exists(cp): D = np.load(cp)
     else:

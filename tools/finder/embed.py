@@ -35,3 +35,19 @@ class Embedder:
             vecs = self._run([pre + texts[j] for j in idx])
             for j, v in zip(idx, vecs): res[j] = v
         return np.stack(res).astype(np.float32)
+
+
+STATIC = {"potion8": "minishlab/potion-base-8M", "potion32r": "minishlab/potion-retrieval-32M", "potionm": "minishlab/potion-multilingual-128M"}
+
+class StaticEmbedder:
+    """Static (model2vec) embeddings: a token lookup table averaged over the text. No neural network at query time."""
+    def __init__(self, root, name, max_len=256, threads=None):
+        from model2vec import StaticModel
+        self.model = StaticModel.from_pretrained(STATIC[name])
+
+    def encode(self, texts, kind, batch=64):
+        v = np.asarray(self.model.encode(texts, show_progress_bar=False), dtype=np.float32)
+        return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)
+
+def make(root, name):
+    return StaticEmbedder(root, name) if name in STATIC else Embedder(root, name)

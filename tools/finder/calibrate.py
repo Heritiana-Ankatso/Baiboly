@@ -20,7 +20,8 @@ chapters, heads = load_chapters(a.db, a.tr)
 for b, c, v in sqlite3.connect(str(HERE.parents[1] / "app/src/main/assets/databases/bible.db")).execute("SELECT book, chapter, verse FROM heading WHERE translation='mg1865'"):
     heads.setdefault((b, c), {}).setdefault(v, []).append((1, ""))
 units = build_units(chapters, heads)
-emb = Embedder(MODELS, a.model)
+from embed import make
+emb = make(MODELS, a.model)
 D = np.load(f"{CACHE}/{a.tr}-{a.model}-verse_window_pericope.npy")
 from rank_bm25 import BM25Okapi
 bm = BM25Okapi([B.toks(u.text) for u in units])
