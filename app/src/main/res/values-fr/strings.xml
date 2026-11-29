@@ -196,6 +196,8 @@
     <string name="whats_new_ok">Fermer</string>
     <string name="updates_hint">Les mises à jour s’installent par-dessus l’application, depuis l’application, et conservent vos listes, notes, surlignages, réglages et Bibles téléchargées. Les nouvelles versions sont publiées sur la page GitHub du projet (Releases).</string>
     <string-array name="whats_new_items">
+        <item>Retrouver un passage : une description en anglais trouve maintenant le passage quand vous lisez la Bible malgache ou française (elle était comparée aux mots malgaches, et « the man who climbed a tree to see Jesus » donnait Jérémie 44). Les mots sont cherchés dans une Bible anglaise, et le passage s’affiche dans la Bible choisie.</item>
+        <item>Retrouver un passage : quand les résultats mêlent plusieurs genres, une question (un récit, un enseignement, un poème ou une prophétie) fait passer ce genre en premier. Rien n’est masqué.</item>
         <item>Retrouver un passage (Réglages › Aides à la lecture, désactivé par défaut) : décrivez un passage dont vous vous souvenez à moitié (une histoire, une parole, une idée) et recevez des suggestions, chacune marquée Correspondance directe, possible ou Passage apparenté, avec le texte de la Bible et la raison. Demande un téléchargement d’environ 17 Mo ; les descriptions en anglais sont cherchées par le sens et les mots, dans les autres langues par les mots.</item>
         <item>Notes de prédication : le nom malgache de la partie « Bénédiction » est maintenant Tso-drano.</item>
         <item>Réglages › Mise en page › Afficher seulement le passage : un passage ouvert depuis une liste, une recherche ou un lien peut s’afficher seul, avec un lien pour lire tout le chapitre.</item>
