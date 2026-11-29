@@ -31,3 +31,57 @@ indicative until a Bible reader has verified the expected passages and the set h
 * A query in a language other than the text's: use meaning-only search; keyword matching adds noise (hybrid 0.44 against dense 0.54).
 * Mixed-up recollections (5 queries) are weak for every model (0.40 @3): too few queries to conclude.
 * Not measured yet: int8 accuracy loss, speed on a phone, the not-in-the-Bible queries, a reranker, a small LLM, Malagasy.
+
+# The clarifying question
+
+When the finder has no direct match and its first candidates are of different kinds of text, it asks one question: *what
+kind of passage was it?* (a story or event · a teaching or instruction · a poem, prayer or prophecy · not sure / show all).
+The answer reorders the results, it never filters them. Logic: `core/.../finder/Clarifier.kt`; the Python mirror and the
+evaluation: `tools/finder/clarify_eval.py` (`python3 tools/finder/clarify_eval.py FINDER.db TEXT.db [--sweep]`).
+
+**How it decides.** The kind comes from the book of each candidate (`Genre`): Genesis, Exodus, Numbers, the historical
+books, Daniel, Jonah, the Gospels and Acts count as stories; Leviticus, Deuteronomy, Proverbs, Ecclesiastes and the epistles
+as teachings; Psalms, Job, Song of Songs, the prophets and Revelation as poems/prophecy. It is a guide taken from the book,
+not from the verse (Matthew 5 is a teaching, but Matthew is a "story" book). The question is asked only if (1) no result is
+Direct, (2) there are at least 5 results, and (3) among the first 8 results (weight 1/rank) the second choice carries at
+least 30% of the weight. Choices carrying under 15% are not offered. A chosen kind moves up 3 places (`BOOST`), the order
+inside each group is kept and nothing is removed.
+
+**Set-up.** The 150 English draft queries (147 with an expected passage), BSB text, the real index (`finder-en.db`), the same
+search as the app (meaning + words, fused, merged, tiers). "Correct option" = the option of the book of the expected passage
+(the app's own classification, so a little flattering). Baseline: hit@1 0.67, hit@3 0.83, hit@10 0.95; a Direct match for
+126 of 150 queries.
+
+| | Result |
+|---|---|
+| (a) Question asked | **7 of 150 queries (5%)**; 24 queries have no Direct match, so it appears on 7 of those |
+| (d) Asked although a Direct match exists | **0** (also enforced in `Clarifier.ask` and covered by a unit test) |
+| Asked, with an expected passage | 6 (the 7th is one of the three not-in-the-Bible queries) |
+| The correct option was among those offered | 5 of 6 |
+| (b) Correct option picked (5 queries) | hit@1 1/5 → 2/5, hit@3 2/5 → 4/5 |
+| (c) A wrong option picked (7 query/option pairs) | hit@1 1/7 → 0/7, hit@3 2/7 → 2/7 |
+| By category | stories 4 of 48 asked, quotations 1 of 57, themes 1 of 32, ambiguous 0 of 5, mixed-up 0 of 5 |
+
+Variants tried on the same queries (correct pick hit@1/hit@3 after · wrong pick hit@1/hit@3 after):
+
+| Boost | Share needed for 2nd choice | Asked | Correct pick | Wrong pick |
+|---|---|---|---|---|
+| 1 | 0.3 | 7 | 0.40 / 0.60 | 0.00 / 0.29 |
+| **3** | **0.3** | **7** | **0.40 / 0.80** | **0.00 / 0.29** |
+| whole group first | 0.3 | 7 | 0.40 / 0.80 | 0.00 / 0.14 |
+| 3 | 0.2 | 10 | 0.43 / 0.71 | 0.00 / 0.33 |
+| 3 | 0.4 | 2 | 0.00 / 1.00 | 0.00 / 0.00 |
+
+**Reading it honestly.**
+
+* The question is rare (5%) and the sample is tiny: the "improvement" is one extra first place and two extra top-3 places among
+  five queries. It is anecdotal, not a measurement. It matches the design intent (it targets the queries the finder is
+  worst at: for the 21 queries with an expected passage and no Direct match, hit@1 is 6/21 and hit@3 9/21, against 0.67 and
+  0.83 overall), but the drafts are unverified and written by the author of the finder.
+* A wrong answer cost one first place (one query) and no top-3 place at boost 3. Putting the whole group first costs more
+  (a top-3 place lost) for the same gain, hence a boost of 3 places.
+* A lower threshold (0.2) asks on 10 queries for about the same gain; a higher one (0.4) almost never asks. 0.3 stays.
+* Not measured: whether real readers pick the "correct" option (a reader may call a saying of Jesus a teaching although the
+  Gospels count as stories), French and Malagasy queries (the finder's meaning search is English only), real queries.
+* Nothing in the question is generated: the wording is fixed per choice (strings in English, French, Malagasy; the Malagasy
+  needs a native check).

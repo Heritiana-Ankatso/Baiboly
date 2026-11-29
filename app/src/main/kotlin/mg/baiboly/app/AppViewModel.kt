@@ -266,7 +266,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (searchTranslation == p.id) searchTranslation = BibleRepository.PRIMARY
             if (translationId == p.id) { translationId = BibleRepository.PRIMARY; chapter = null }
         }
-        if (p.kind == "finder") { finderEnabled = false; finderMode = false; finderResults = emptyList(); finder.unload(); prefs.edit().putBoolean("finder", false).apply() }
+        if (p.kind == "finder") { finderEnabled = false; finderMode = false; finderResults = emptyList(); finderRanked = emptyList(); clearFinderQuestion(); finder.unload(); prefs.edit().putBoolean("finder", false).apply() }
         val title = packTitle(p)
         viewModelScope.launch {
             packStates = withContext(io) { dbs.remove(p.file); readPackStates() }
@@ -1566,7 +1566,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (on && !finderAvailable) { finderPack?.let { requestDownload(it, AfterDownload.Finder) }; return }
         finderEnabled = on
         prefs.edit().putBoolean("finder", on).apply()
-        if (!on) { finderMode = false; finderResults = emptyList(); finder.unload() }
+        if (!on) { finderMode = false; finderResults = emptyList(); finderRanked = emptyList(); clearFinderQuestion(); finder.unload() }
     }
 
     /** The Search page shows the description box instead of the words box. */
@@ -1581,6 +1581,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     private var finderJob: Job? = null
 
+    /** The ranking as the finder gave it, before the reader answered the question. */
+    private var finderRanked: List<FinderHit> = emptyList()
+
+    /** The one question of this search, or null: a direct match, results of one kind, or nothing to ask. */
+    var finderQuestion by mutableStateOf<mg.baiboly.core.finder.Clarification?>(null)
+        private set
+
+    /** What the reader answered (null: not yet, or "not sure / show all"). */
+    var finderChoice by mutableStateOf<mg.baiboly.core.finder.ClarifyChoice?>(null)
+        private set
+
+    /** The reader has answered (or declined): the question stays on screen, but is never asked again for this search. */
+    var finderAnswered by mutableStateOf(false)
+        private set
+
+    /** Answers the question: results of that kind move up, nothing is removed. A null [choice] is "not sure / show all". */
+    fun answerFinder(choice: mg.baiboly.core.finder.ClarifyChoice?) {
+        if (finderQuestion == null) return
+        finderChoice = choice
+        finderAnswered = true
+        finderResults = mg.baiboly.core.finder.Clarifier.rerank(finderRanked, choice) { it.result.passage.book }
+    }
+
     enum class FinderState { Idle, Working, Done, Failed }
 
     /** A passage found: its words come from the Bible being searched, never from the model. */
@@ -1589,7 +1612,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun findPassage(q: String) {
         finderQuery = q
         finderJob?.cancel()
-        if (q.isBlank()) { finderResults = emptyList(); finderState = FinderState.Idle; return }
+        clearFinderQuestion()
+        if (q.isBlank()) { finderResults = emptyList(); finderRanked = emptyList(); finderState = FinderState.Idle; return }
         finderState = FinderState.Working
         val translation = if (isAvailable(searchTranslation)) searchTranslation else BibleRepository.PRIMARY
         finderJob = viewModelScope.launch {
@@ -1608,10 +1632,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
-            outcome.onSuccess { (english, hits) -> finderWordsOnly = !english; finderResults = hits; finderState = FinderState.Done }
+            outcome.onSuccess { (english, hits) ->
+                finderWordsOnly = !english
+                finderRanked = hits
+                finderResults = hits
+                finderQuestion = mg.baiboly.core.finder.Clarifier.ask(hits.map { it.result })
+                finderState = FinderState.Done
+            }
                 .onFailure { if (it !is kotlinx.coroutines.CancellationException) finderState = FinderState.Failed }
         }
     }
+
+    private fun clearFinderQuestion() { finderQuestion = null; finderChoice = null; finderAnswered = false }
 
     /** Opens a passage that was found, in the Bible it was found in. */
     fun openFound(p: Passage, wholeChapter: Boolean = false) {

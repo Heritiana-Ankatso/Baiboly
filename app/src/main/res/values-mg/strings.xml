@@ -686,6 +686,13 @@
     <string name="finder_words">Teny iombonana: %1$s</string>
     <string name="finder_read">Vakio</string>
     <string name="finder_chapter">Ny toko manontolo</string>
+    <!-- TODO native check (Malagasy): wording of the question and its choices, written without a native reviewer -->
+    <string name="finder_ask">Fanontaniana iray hanatsorana azy: karazana andalana inona moa izany?</string>
+    <string name="finder_asked">Ny andalana karazana izany no aseho aloha. Tsy misy afenina.</string>
+    <string name="finder_ask_story">Tantara na zava-nitranga</string>
+    <string name="finder_ask_teaching">Fampianarana na toromarika</string>
+    <string name="finder_ask_poem">Tononkalo, vavaka na faminaniana</string>
+    <string name="finder_ask_all">Tsy azoko / asehoy daholo</string>
     <string name="pack_finder">Hitady andalana (fanondroana)</string>
     <string name="pack_finder_note">Fikarohana araka ny dikany ho an’ny filazana amin’ny anglisy; mandeha amin’ny fiteny rehetra ny teny</string>
 </resources>
