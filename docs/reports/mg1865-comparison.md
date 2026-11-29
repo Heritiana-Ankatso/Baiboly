@@ -56,3 +56,19 @@ nybaiboly artefacts removed automatically (362 cases): cross-reference tags (`sa
 1. Check each doubtful row against the printed 1865 text (Internet Archive `MLGOLD_DBS_HS`, page images) or a third text.
 2. For confirmed errors, add an override file read by `load_mg1865` in `tools/build_data.py`, then rebuild `bible.db` and bump the data version.
 3. Re-run the Psalm alignment for the psalms flagged in the review file.
+
+## Confirmed differences (not yet corrected)
+
+Decision: the target is the **revised wording** the app already uses (matches nybaiboly.net and dailyverses.net). The Internet Archive scan is a different wording and is used only to check spelling of words the two share. No app data has been changed; these corrections will be applied together later.
+
+| Verse | Current app | Correct to | Evidence |
+|---|---|---|---|
+| Ezek 45:17 | …taranak' Isiraely… | keep (nybaiboly has a typo) | scan p.859 "Isi-raely" |
+| 1 Kgs 17:10 | Masìna hianao | keep (nybaiboly dropped the h) | scan p.389 "hianao" |
+| Isa 30:33 | Efa nataony lalina | keep (nybaiboly "]alina") | scan p.709 "lalina" |
+| Rev 14:4 | …Ireo no navotana… | keep (nybaiboly "lreo") | non-word in nybaiboly |
+| Gen 43:2 | Ary rehefa… | keep (nybaiboly "AryY") | typo in nybaiboly |
+| **Josh 11:8** | Misrefota-**mamia** | **Misrefota-maima** | nybaiboly + French "Misrephoth-Maïm"; scan p.246 "Misirefota-maima" |
+| **Josh 13:6** | Misrefota-**mamia** | **Misrefota-maima** | nybaiboly + French "Misrephoth-Maïm" |
+
+Still doubtful (not validated): Misrefota vs Misirefota, Mizpa vs Mizipe (Josh 11:8). The rest of the review list is wording differences and is not decided.
