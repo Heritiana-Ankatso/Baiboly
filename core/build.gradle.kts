@@ -13,4 +13,6 @@ kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 dependencies {
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
+    // E5Test reads the Find a passage index built by tools/build_data.py (when present) to check the encoder against it
+    testImplementation("org.xerial:sqlite-jdbc:3.47.1.0")
 }

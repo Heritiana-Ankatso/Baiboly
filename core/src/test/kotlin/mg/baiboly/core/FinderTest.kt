@@ -59,13 +59,22 @@ class FinderTest {
 
     @Test fun meaningAndWordsThatAgreeGiveADirectMatch() {
         val idx = index(100 to 0, 0 to 100, 70 to 70, 0 to 0, -100 to 0)
-        val lex = LexicalHits(mapOf(verseKey(1, 1, 1) to 5.0), mapOf(verseKey(1, 1, 1) to listOf("light")))
+        val lex = LexicalHits(mapOf(verseKey(1, 1, 1) to 5.0), mapOf(verseKey(1, 1, 1) to listOf("light", "darkness")))
         val r = FinderEngine(idx).search(floatArrayOf(1f, 0f), lex, 5)
         assertEquals(1, r.first().passage.book)
         assertEquals(1, r.first().passage.verseStart)
         assertEquals(MatchTier.Direct, r.first().tier)
-        assertEquals(listOf("light"), r.first().sharedWords)
+        assertEquals(listOf("light", "darkness"), r.first().sharedWords)
         assertTrue(r.first().similarMeaning)
+    }
+
+    @Test fun oneSharedWordIsNotEnoughForADirectMatch() {
+        // "God helps those who help themselves": Isaiah 50:7 shares only "help(s)" with it; "help" and "helps" count once
+        val idx = index(100 to 0, 0 to 100, 70 to 70, 0 to 0, -100 to 0)
+        val lex = LexicalHits(mapOf(verseKey(1, 1, 1) to 5.0), mapOf(verseKey(1, 1, 1) to listOf("helps", "help")))
+        val r = FinderEngine(idx).search(floatArrayOf(1f, 0f), lex, 5)
+        assertEquals(1, r.first().passage.verseStart)
+        assertEquals(MatchTier.Possible, r.first().tier)
     }
 
     @Test fun overlappingUnitsAreMergedKeepingTheBest() {

@@ -1,3 +1,14 @@
+## Baiboly 1.16.0
+
+**Install:** update from Settings › Updates › *Download and install*, or download the APK below. Your lists, notes, highlights, settings and downloaded Bibles are kept. **Data change:** the optional downloads are now those of *data-16*. The Find a passage download grows to about **78 MB** (it now holds a meaning model); phones keep using what they have and are offered an *Update* in Settings › Bible › Downloads.
+
+* **Find a passage understands your own words.** A small multilingual meaning model (multilingual-e5-small, MIT) now reads English and French descriptions on the phone, with no network: a story told the way you remember it meets the Bible's wording. *That guy whose hair got stuck on a tree*, *a man thrown to the lions overnight who came out without a scratch*, *Un homme jeté aux lions pour la nuit*: the right passage comes up although the text uses other words.
+* **French descriptions work.** They are read by meaning and matched to the words of a French Bible on the phone, whichever Bible you are reading; before, their words were compared with the Bible being read (Malagasy, for instance), which could not work.
+* **The dictionaries help.** Some 32,000 descriptions of passages from Easton's and Nave's dictionaries (already in the app) point to the passages they describe: *a kid kills a giant with a rock* now brings David and Goliath into the suggestions (3rd in French, 10th in English), though the text says *champion* and never *kid*.
+* **Clearer order.** Results that no kind of evidence supports (*Related passage*) come after the others.
+* Measured on draft test queries (written by the developer, not yet verified by a Bible reader): English, right passage first 80% of the time (was 69%), in the first three 90% (was 86%); stories retold in everyday English, first 65% of the time (was 55%), in the first three 85% (was 70%), in the first ten 100%; French retellings in the first three 75% (was 35%). A *Direct match* was right 88% of the time in English and in French, and sayings that are not in the Bible (*God helps those who help themselves*) are never offered as one. Malagasy descriptions are unchanged: they are searched by the words of the Malagasy Bible, so use its words (*nananika aviavy*).
+* The model runs in plain Kotlin (no native library: the app's size does not change): about 0.1-0.2 s per search on a computer, likely a few times more on a modest phone.
+
 ## Baiboly 1.15.1
 
 **Install:** update from Settings › Updates › *Download and install*, or download the APK below. Your lists, notes, highlights, settings and downloaded Bibles are kept. **Data change:** the optional downloads are now those of *data-15* (the Find a passage index gains the section headings); phones keep reading what they have and are offered an *Update* in Settings › Bible › Downloads, which can wait. Find a passage uses the section headings once its index is updated.
