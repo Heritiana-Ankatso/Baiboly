@@ -1,6 +1,6 @@
-## Unreleased
+## Baiboly 1.15.1
 
-**Data change:** the optional downloads become those of *data-15* (the Find a passage index gains the section headings); phones keep reading what they have and are offered an *Update* in Settings › Bible › Downloads.
+**Install:** update from Settings › Updates › *Download and install*, or download the APK below. Your lists, notes, highlights, settings and downloaded Bibles are kept. **Data change:** the optional downloads are now those of *data-15* (the Find a passage index gains the section headings); phones keep reading what they have and are offered an *Update* in Settings › Bible › Downloads, which can wait. Find a passage uses the section headings once its index is updated.
 
 * **Find a passage knows the names of passages.** *The prodigal son*, *the good Samaritan*, *the Sermon on the Mount*: the Bible's text never says these, so they could come up behind genealogies full of "son". The index now holds the section headings of the Berean Standard Bible (public domain), and a description that names a section finds it first.
 * **Everyday words meet the Bible's.** A story retold in your own words (*that guy whose hair got stuck on a tree*) now finds Absalom, though the text says *his head got caught in the oak*: *tree* also looks for oak and terebinth, *stuck* for caught, *balcony* for window, and so on. Small words (*her*, *got*, *down*) no longer count as words in common.

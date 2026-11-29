@@ -213,6 +213,8 @@
     <string name="whats_new_ok">Close</string>
     <string name="updates_hint">Updates install over the app, from within the app, and keep your lists, notes, highlights, settings and downloaded Bibles. New versions are published on the project’s GitHub page (Releases).</string>
     <string-array name="whats_new_items">
+        <item>Find a passage knows the names of passages: “the prodigal son”, “the good Samaritan”, “the Sermon on the Mount” now come first (update the Find a passage download in Settings › Bible › Downloads).</item>
+        <item>Find a passage: a story told in your own words meets the Bible’s (“hair stuck on a tree” finds Absalom, whose head was caught in an oak); “in the Old Testament” or “in the New Testament” keeps the search there.</item>
         <item>Find a passage: an English description now finds the passage while you read the Malagasy or French Bible (it was matched against the Malagasy words, so “the man who climbed a tree to see Jesus” gave Jeremiah 44). The words are matched in an English Bible, and the passage is shown in the Bible you chose.</item>
         <item>Find a passage: when the results mix kinds of passage, one question (a story, a teaching, a poem or prophecy) puts that kind first. Nothing is hidden.</item>
         <item>Find a passage (Settings › Reading aids, off by default): describe a passage you half-remember (a story, a saying, an idea) and get suggestions, each marked Direct match, Possible match or Related passage, with the Bible’s own text and why it matched. Needs a download of about 17 MB; descriptions in English are searched by meaning and words, in other languages by words.</item>
