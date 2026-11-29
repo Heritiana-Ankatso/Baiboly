@@ -196,6 +196,9 @@
     <string name="whats_new_ok">Fermer</string>
     <string name="updates_hint">Les mises à jour s’installent par-dessus l’application, depuis l’application, et conservent vos listes, notes, surlignages, réglages et Bibles téléchargées. Les nouvelles versions sont publiées sur la page GitHub du projet (Releases).</string>
     <string-array name="whats_new_items">
+        <item>Réglages › Mise en page › Afficher seulement le passage : un passage ouvert depuis une liste, une recherche ou un lien peut s’afficher seul, avec un lien pour lire tout le chapitre.</item>
+        <item>Notes de prédication par parties : ajoutez une partie titrée (Louange, Moment des enfants, Prière, Lecture biblique, Offrande, Sainte Cène, Prédication, Bénédiction, ou la vôtre), chacune avec autant de passages que nécessaire. Sur une note vide, Ordre du culte place toutes les parties habituelles.</item>
+        <item>Le bouton flottant « Revenir à ma place » a disparu : la bande du culte ramène déjà au passage de la liste.</item>
         <item>Nouvelle icône : une Bible ouverte avec une croix entre ses pages.</item>
         <item>Les Bibles sont classées par langue, chacune de la plus ancienne à la plus récente (menu des textes, Réglages et Aperçu).</item>
         <item>La frise défile sans à-coups : elle ne rame plus, et un geste rapide continue sur sa lancée puis ralentit ; un toucher l’arrête.</item>

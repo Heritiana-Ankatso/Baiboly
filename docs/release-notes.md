@@ -1,4 +1,6 @@
-## Unreleased
+## Baiboly 1.13.0
+
+**Install:** update from Settings › Updates › *Download and install*, or download the APK below. Your lists, notes, highlights, settings and downloaded Bibles are kept. No data change: the optional downloads stay those of *data-13*.
 
 * **"Back to my place" button removed.** The floating button repeated the service strip's current passage; the strip, and the first swipe away from a passage, still bring you back.
 * **Settings › Page layout › Show only the passage.** Off (default): a passage opened from the list, a search or a link is shaded within its chapter. On: only its verses are on the page, with a *Read the whole chapter* link under them.

@@ -198,6 +198,9 @@
     <string name="whats_new_ok">Hidio</string>
     <string name="updates_hint">Mipetraka eo ambonin’ny fampiharana ny fanavaozana, avy ao anatin’ny fampiharana ihany, ary tsy mamafa ny lisitra, ny fanamarihana, ny voaloko, ny fikiranao ary ny Baiboly nalainao. Ao amin’ny pejy GitHub an’ny tetikasa (Releases) no mivoaka ny versiona vaovao.</string>
     <string-array name="whats_new_items">
+        <item>Fikirana › Endrika pejy › Aseho ireo andininy voafidy ihany: ny andalana nosokafana avy amin’ny lisitra, fikarohana na rohy dia azo aseho irery, miaraka amin’ny rohy hamakiana ny toko manontolo.</item>
+        <item>Fanamarihana toriteny amin’ny ampahany: ampio ampahany misy lohateny (Fiderana, Fotoana ho an’ny ankizy, Vavaka, Famakiana Baiboly, Fanatitra, Fanasan’ny Tompo, Toriteny, Fitahiana, na ny anao), samy manana andalana maro araka ny filana. Amin’ny fanamarihana foana, Filaharan’ny fotoam-pivavahana no mametraka ny ampahany mahazatra rehetra.</item>
+        <item>Tsy eo intsony ny bokotra “Hiverina amin’ny toerako”: ny tsipika amin’ny fiangonana no mamerina ny andalana ao amin’ny lisitra.</item>
         <item>Sary famantarana vaovao: Baiboly misokatra misy hazofijaliana eo anelanelan’ny pejiny.</item>
         <item>Voalahatra araka ny fiteny ny Baiboly, avy amin’ny tranainy indrindra ka hatramin’ny vaovao indrindra (lisitry ny dikan-teny, Fikirana ary Topy maso).</item>
         <item>Mandeha malama ny tetiandro: tsy miadana intsony, ary manohy mandeha mandra-pihena ny hafainganany rehefa notosehina haingana; ny fitsindriana iray no mampijanona azy.</item>
