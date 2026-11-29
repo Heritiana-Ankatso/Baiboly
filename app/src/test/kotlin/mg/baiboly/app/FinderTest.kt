@@ -123,15 +123,16 @@ class FinderTest {
             assertTrue(vm.finderResults.any { it.result.tier == MatchTier.Direct })
             assertNull(vm.finderQuestion, "no question when a direct match exists")
 
-            // the conversion of Saul: no direct match, and the candidates are of several kinds (Acts is the expected one)
-            val before = find("A persecutor is struck blind on the road to Damascus.")
+            // Hannah's prayer: no direct match, and the candidates are of several kinds (1 Samuel is the expected one; the
+            // conversion of Saul, used before, is now found as a direct match)
+            val before = find("A woman weeps and prays at the sanctuary for a child.")
             val q = vm.finderQuestion
             assertTrue(before.none { it.result.tier == MatchTier.Direct })
             assertNotNull(q, "candidates of different kinds: one question")
             assertTrue(ClarifyChoice.Story in q.options && q.options.size in 2..3)
             assertFalse(vm.finderAnswered)
-            val acts = { l: List<AppViewModel.FinderHit> -> l.indexOfFirst { it.result.passage.book == 44 } }
-            assertTrue(acts(before) >= 0, "Acts is among the candidates")
+            val acts = { l: List<AppViewModel.FinderHit> -> l.indexOfFirst { it.result.passage.book == 9 } }
+            assertTrue(acts(before) >= 0, "1 Samuel is among the candidates")
 
             // the card is on the Search page; tapping "A story or event" answers it, moves the stories up, removes nothing
             rule.runOnUiThread { vm.screen = Screen.Search; vm.finderMode = true }
