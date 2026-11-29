@@ -682,6 +682,7 @@
     <string name="tier_related">Passage apparenté</string>
     <string name="finder_meaning">Sens proche</string>
     <string name="finder_words">Mots en commun : %1$s</string>
+    <string name="finder_words_in">Mots en commun (%1$s) : %2$s</string>
     <string name="finder_read">Lire</string>
     <string name="finder_chapter">Tout le chapitre</string>
     <string name="finder_ask">Une question pour affiner : quel genre de passage était-ce ?</string>

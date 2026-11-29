@@ -61,6 +61,16 @@ class FinderTest {
         assertFalse(vm.finderWordsOnly)
         assertTrue(en.all { it.text.isNotBlank() }, "every result carries Bible text read from the database")
 
+        // English description while the Malagasy 1865 is selected: the words are matched in an English Bible, never
+        // in the Malagasy text (English "to" is Malagasy "tò", which put Jeremiah 44 first), and the Malagasy is shown
+        rule.runOnUiThread { vm.searchTranslation = "mg1865" }
+        val mg = find("The man who climbed a tree to see Jesus.")
+        assertTrue(mg.first().result.passage.let { it.book == 42 && it.chapter == 19 }, mg.take(3).map { it.result.passage.shortLabel("mg") + " " + it.result.tier }.toString())
+        assertEquals(MatchTier.Direct, mg.first().result.tier)
+        assertTrue(mg.none { it.result.passage.book == 24 }, "no Jeremiah from Malagasy words matched by English ones")
+        assertTrue(mg.first().text.contains("Zakea"), "the Malagasy text is shown: ${mg.first().text}")
+        assertTrue(mg.all { h -> h.result.sharedWords.none { it == "to" } }, "no English stop word counted as shared")
+
         // French description, Louis Segond: words alone
         rule.runOnUiThread { vm.searchTranslation = "lsg1910" }
         val fr = find("Zachée est monté sur un sycomore pour voir Jésus")

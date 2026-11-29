@@ -684,6 +684,7 @@
     <string name="tier_related">Andalana mifandray</string>
     <string name="finder_meaning">Dikany mitovy</string>
     <string name="finder_words">Teny iombonana: %1$s</string>
+    <string name="finder_words_in">Teny iombonana (%1$s): %2$s</string>
     <string name="finder_read">Vakio</string>
     <string name="finder_chapter">Ny toko manontolo</string>
     <!-- TODO native check (Malagasy): wording of the question and its choices, written without a native reviewer -->

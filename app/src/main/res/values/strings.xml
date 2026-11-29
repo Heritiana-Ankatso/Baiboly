@@ -699,6 +699,7 @@
     <string name="tier_related">Related passage</string>
     <string name="finder_meaning">Similar meaning</string>
     <string name="finder_words">Words in common: %1$s</string>
+    <string name="finder_words_in">Words in common (%1$s): %2$s</string>
     <string name="finder_read">Read</string>
     <string name="finder_chapter">Whole chapter</string>
     <string name="finder_ask">One question to narrow it down: what kind of passage was it?</string>

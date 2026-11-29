@@ -1606,8 +1606,43 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     enum class FinderState { Idle, Working, Done, Failed }
 
-    /** A passage found: its words come from the Bible being searched, never from the model. */
-    data class FinderHit(val result: mg.baiboly.core.finder.FinderResult, val text: String, val more: Boolean)
+    /**
+     * A passage found: its words come from the Bible being searched, never from the model. [wordsFrom] names the
+     * English Bible whose words were matched when it is not the one shown (an English description over a Malagasy text).
+     */
+    data class FinderHit(val result: mg.baiboly.core.finder.FinderResult, val text: String, val more: Boolean, val wordsFrom: String? = null)
+
+    /**
+     * The English Bible an English description is matched against word for word: the one being searched if it is
+     * English, else the first one on the phone, the Berean Standard Bible (the text of the meaning index) first. The
+     * Douay-Rheims numbers the Psalms differently and is left out. Null when no English Bible is on the phone.
+     */
+    private fun finderEnglishText(searched: String): String? {
+        val order = listOf("bsb", "kjv", "web", "lsv", "bbe", "webc")
+        if (searched in order) return searched
+        return order.firstOrNull { isAvailable(it) }
+    }
+
+    /** A verse key of [translation] in the numbering of the finder's index (the English texts', i.e. the KJV's). */
+    private fun toIndexNumbering(translation: String, l: mg.baiboly.core.finder.LexicalHits): mg.baiboly.core.finder.LexicalHits {
+        if (translation != BibleRepository.PRIMARY || l.isEmpty) return l
+        fun key(k: Int): Int {
+            val r = study.mgToKjv(VerseRef(k / 1_000_000, k / 1_000 % 1_000, k % 1_000))
+            return mg.baiboly.core.finder.verseKey(r.book, r.chapter, r.verse)
+        }
+        val scores = HashMap<Int, Double>()
+        val terms = HashMap<Int, List<String>>()
+        for ((k, s) in l.verseScores) { val m = key(k); if (s > (scores[m] ?: 0.0)) { scores[m] = s; terms[m] = l.verseTerms[k].orEmpty() } }
+        return mg.baiboly.core.finder.LexicalHits(scores, terms)
+    }
+
+    /** A passage of the finder's index (KJV numbering) in the numbering of [translation]. */
+    private fun fromIndexNumbering(translation: String, p: Passage): Passage {
+        if (translation != BibleRepository.PRIMARY) return p
+        val a = study.kjvToMg(VerseRef(p.book, p.chapter, p.verseStart))
+        val b = study.kjvToMg(VerseRef(p.book, p.chapter, p.verseEnd))
+        return runCatching { Passage(p.book, a.chapter, a.verse, if (b.chapter == a.chapter) maxOf(a.verse, b.verse) else a.verse) }.getOrDefault(p)
+    }
 
     fun findPassage(q: String) {
         finderQuery = q
@@ -1622,13 +1657,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     val model = finder.load()
                     val english = mg.baiboly.core.finder.QueryLanguage.guess(q) == "en"
                     val vector = if (english) model.encoder.encode(q) else null
-                    val hits = model.engine.search(vector, bible.lexicalHits(translation, q), 10)
-                    english to hits.map { r ->
+                    // An English description is matched against an English Bible, never against the words of a Malagasy
+                    // or French text (English "to" is Malagasy "tò"); the passages found are then shown in the Bible
+                    // being searched, whose verses run parallel. Without an English Bible on the phone, meaning alone.
+                    val wordsText = if (english) finderEnglishText(translation) else translation
+                    val lexical = wordsText?.let { toIndexNumbering(it, bible.lexicalHits(it, q)) } ?: mg.baiboly.core.finder.LexicalHits.NONE
+                    val wordsFrom = wordsText?.takeIf { it != translation }?.let { bible.translation(it).shortName }
+                    val hits = model.engine.search(vector, lexical, 10)
+                    english to hits.map { found ->
+                        val r = found.copy(passage = fromIndexNumbering(translation, found.passage))
                         val p = r.passage
                         val last = minOf(p.verseEnd, p.verseStart + 5)
                         val text = bible.verses(translation, p.book, p.chapter, p.verseStart, last)
                             .joinToString(" ") { "${it.verse} ${it.text}" }
-                        FinderHit(r, text, p.verseEnd > last)
+                        FinderHit(r, text, p.verseEnd > last, wordsFrom)
                     }
                 }
             }

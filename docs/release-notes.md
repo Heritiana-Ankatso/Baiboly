@@ -1,3 +1,7 @@
+## Unreleased
+
+* **Find a passage: English descriptions over a Malagasy or French Bible.** An English description was matched word for word against the Malagasy text itself, so *the man who climbed a tree to see Jesus* put Jeremiah 44 first (English *to* is the Malagasy *tò*) above Zacchaeus. The words of an English description are now matched in an English Bible on the phone (the BSB first), with the meaning search, and the passages found are shown in the Bible chosen, its verse numbering matched (Psalms, Malachi…). *Words in common* names the English Bible when it is not the one shown. Without an English Bible on the phone, English descriptions are searched by meaning alone.
+
 ## Baiboly 1.14.0
 
 **Install:** update from Settings › Updates › *Download and install*, or download the APK below. Your lists, notes, highlights, settings and downloaded Bibles are kept. **Data change:** the optional downloads are now those of *data-14* (the new Find a passage index); phones keep reading the Bibles they have and are offered an *Update* in Settings › Bible › Downloads, which can wait.
