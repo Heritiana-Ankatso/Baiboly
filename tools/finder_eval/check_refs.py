@@ -13,7 +13,7 @@ R = re.compile(r"^((?:[123] )?[A-Za-z ]+?) (\d+)(?::(\d+))?(?:-(?:(\d+):)?(\d+))
 bad = 0
 for line in open(sys.argv[1], encoding="utf-8"):
     row = json.loads(line)
-    for ref in row.get("direct", []) + row.get("related", []):
+    for ref in row.get("direct", []) + row.get("related", []) + row.get("expected", []):
         m = R.match(ref)
         ok = False
         if m and m.group(1) in BOOKS:
