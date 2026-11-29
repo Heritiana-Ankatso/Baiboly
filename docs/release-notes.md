@@ -1,3 +1,14 @@
+## Baiboly 1.14.0
+
+**Install:** update from Settings › Updates › *Download and install*, or download the APK below. Your lists, notes, highlights, settings and downloaded Bibles are kept. **Data change:** the optional downloads are now those of *data-14* (the new Find a passage index); phones keep reading the Bibles they have and are offered an *Update* in Settings › Bible › Downloads, which can wait.
+
+* **Find a passage** (Settings › Reading aids, off by default; switching it on asks to download about 17 MB). On the Search page, *Find a passage* takes a description of something you half-remember (*the man who climbed a tree to see Jesus*, *where Paul says he does what he does not want*) and suggests where to look. Each result is marked *Direct match* (meaning and words agree), *Possible match* (one agrees) or *Related passage* (shares a theme), shows the Bible's own text from the Bible you choose, says why it matched, and opens the passage or its whole chapter. There are no percentages: the tiers come from how often each kind of evidence was right on a set of test queries.
+  * Descriptions in English are searched by meaning (a small static embedding model, potion-base-8M, MIT, about 7 MB inside the download) and by words; other languages are searched by words in the Bible being read, with a note saying so. Nothing leaves the phone and nothing runs in the background.
+  * The index holds only passage references and numbers, never Bible text; the model proposes where to look, the Bible says what is there. Not found in the Bible, not offered as a direct match: *God helps those who help themselves* is a test case.
+  * Measured on 147 draft English queries (written by the developer, not yet verified by a Bible reader): the right passage is in the first three results 83% of the time. Treat that as indicative.
+* **Malagasy:** the benediction part of a sermon note is *Tso-drano*.
+* Tools for the work are in `tools/finder` (index builder, benchmark) and `tools/finder_eval` (evaluation queries); see docs/finder-benchmark.md.
+
 ## Baiboly 1.13.0
 
 **Install:** update from Settings › Updates › *Download and install*, or download the APK below. Your lists, notes, highlights, settings and downloaded Bibles are kept. No data change: the optional downloads stay those of *data-13*.

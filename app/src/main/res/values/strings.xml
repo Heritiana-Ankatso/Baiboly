@@ -213,6 +213,8 @@
     <string name="whats_new_ok">Close</string>
     <string name="updates_hint">Updates install over the app, from within the app, and keep your lists, notes, highlights, settings and downloaded Bibles. New versions are published on the project’s GitHub page (Releases).</string>
     <string-array name="whats_new_items">
+        <item>Find a passage (Settings › Reading aids, off by default): describe a passage you half-remember (a story, a saying, an idea) and get suggestions, each marked Direct match, Possible match or Related passage, with the Bible’s own text and why it matched. Needs a download of about 17 MB; descriptions in English are searched by meaning and words, in other languages by words.</item>
+        <item>Sermon notes: the Malagasy name of the benediction part is now Tso-drano.</item>
         <item>Settings › Page layout › Show only the passage: a passage opened from the list, a search or a link can be shown alone, with a link to read the whole chapter.</item>
         <item>Sermon notes in parts: add a titled part (Praise, Children’s time, Prayer, Bible reading, Offering, Communion, Sermon, Benediction, or your own), each with as many passages as it needs. On an empty note, Order of service lays out all the usual parts.</item>
         <item>The floating “Back to my place” button is gone: the service strip already brings you back to the list passage.</item>
