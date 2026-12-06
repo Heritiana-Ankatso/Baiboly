@@ -2,6 +2,7 @@ package mg.baiboly.data
 
 import android.database.sqlite.SQLiteDatabase
 import mg.baiboly.core.finder.LexicalHits
+import mg.baiboly.core.finder.QueryExpansion
 import mg.baiboly.core.finder.verseKey
 import mg.baiboly.core.text.TextNorm
 import kotlin.math.ln
@@ -187,8 +188,11 @@ class BibleRepository(private val dbs: AssetDatabases) {
      * full-text index, for the words that are not everywhere (more than [maxShare] of the verses: "the", "ny", "de").
      * Works in every language the app has a text in; nothing is stored for it.
      */
-    fun lexicalHits(translationId: String, query: String, maxShare: Double = 0.08, limit: Int = 4000): LexicalHits {
-        val words = TextNorm.norm(query).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 2 }.distinct()
+    fun lexicalHits(translationId: String, query: String, maxShare: Double = 0.08, limit: Int = 15_000, expand: Boolean = false): LexicalHits {
+        // English descriptions add the Bible's words for everyday ones, at a lower weight (QueryExpansion)
+        val weights: Map<String, Double> = if (expand) QueryExpansion.expand(query)
+            else TextNorm.norm(query).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 2 }.distinct().associateWith { 1.0 }
+        val words = weights.keys
         if (words.isEmpty()) return LexicalHits.NONE
         val t = translation(translationId)
         val db = db(t)
@@ -201,7 +205,7 @@ class BibleRepository(private val dbs: AssetDatabases) {
                 "SELECT count(*) FROM verse_fts WHERE verse_fts MATCH ? AND docid >= ? AND docid < ?",
                 arrayOf(w, lo.toString(), hi.toString()),
             ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
-            if (df > 0 && df <= maxShare * st.verses) idf[w] = ln(1 + (st.verses - df + 0.5) / (df + 0.5))
+            if (df > 0 && df <= maxShare * st.verses) idf[w] = weights.getValue(w) * ln(1 + (st.verses - df + 0.5) / (df + 0.5))
         }
         if (idf.isEmpty()) return LexicalHits.NONE
         val scores = HashMap<Int, Double>()
@@ -222,7 +226,7 @@ class BibleRepository(private val dbs: AssetDatabases) {
                 if (score > 0) {
                     val key = verseKey(c.getInt(0), c.getInt(1), c.getInt(2))
                     scores[key] = score
-                    terms[key] = idf.keys.filter { it in counts }
+                    terms[key] = idf.keys.filter { it in counts && weights[it] == 1.0 }
                 }
             }
         }

@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -35,6 +37,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import mg.baiboly.app.AppViewModel
 import mg.baiboly.app.R
+import mg.baiboly.core.finder.Clarification
+import mg.baiboly.core.finder.ClarifyChoice
 import mg.baiboly.core.finder.MatchTier
 
 /**
@@ -94,8 +98,37 @@ fun FinderContent(vm: AppViewModel) {
             AppViewModel.FinderState.Done -> if (vm.finderResults.isEmpty()) Text(stringResource(R.string.finder_none), modifier = Modifier.padding(16.dp).testTag("finder-none"))
             AppViewModel.FinderState.Idle -> {}
         }
+        if (vm.finderState == AppViewModel.FinderState.Done) vm.finderQuestion?.let { FinderQuestion(vm, it) }
         LazyColumn {
             items(vm.finderResults, key = { h -> with(h.result.passage) { "$book-$chapter-$verseStart-$verseEnd" } }) { hit -> FinderCard(vm, hit, lang) }
+        }
+    }
+}
+
+/** The one question: what kind of passage was it? The choices only reorder the results; "Not sure" keeps the finder's order. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FinderQuestion(vm: AppViewModel, q: Clarification) {
+    Surface(
+        shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).testTag("finder-question"),
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text(stringResource(if (vm.finderAnswered) R.string.finder_asked else R.string.finder_ask), style = MaterialTheme.typography.bodyMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
+                for (c in q.options) FilterChip(
+                    selected = vm.finderAnswered && vm.finderChoice == c,
+                    onClick = { vm.answerFinder(c) },
+                    label = { Text(stringResource(when (c) { ClarifyChoice.Story -> R.string.finder_ask_story; ClarifyChoice.Teaching -> R.string.finder_ask_teaching; ClarifyChoice.Poem -> R.string.finder_ask_poem })) },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("finder-ask:${c.name}"),
+                )
+                FilterChip(
+                    selected = vm.finderAnswered && vm.finderChoice == null,
+                    onClick = { vm.answerFinder(null) },
+                    label = { Text(stringResource(R.string.finder_ask_all)) },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("finder-ask:All"),
+                )
+            }
         }
     }
 }
@@ -123,7 +156,9 @@ private fun FinderCard(vm: AppViewModel, hit: AppViewModel.FinderHit, lang: Stri
         if (hit.text.isNotBlank()) Text(hit.text + if (hit.more) " …" else "", fontFamily = TextSerif, modifier = Modifier.padding(top = 4.dp))
         val why = listOfNotNull(
             if (r.similarMeaning) stringResource(R.string.finder_meaning) else null,
-            if (r.sharedWords.isNotEmpty()) stringResource(R.string.finder_words, r.sharedWords.joinToString(", ")) else null,
+            if (r.sharedWords.isEmpty()) null
+            else if (hit.wordsFrom != null) stringResource(R.string.finder_words_in, hit.wordsFrom, r.sharedWords.joinToString(", "))
+            else stringResource(R.string.finder_words, r.sharedWords.joinToString(", ")),
         ).joinToString(" · ")
         if (why.isNotEmpty()) Text(why, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         Row {

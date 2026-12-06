@@ -266,7 +266,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (searchTranslation == p.id) searchTranslation = BibleRepository.PRIMARY
             if (translationId == p.id) { translationId = BibleRepository.PRIMARY; chapter = null }
         }
-        if (p.kind == "finder") { finderEnabled = false; finderMode = false; finderResults = emptyList(); finder.unload(); prefs.edit().putBoolean("finder", false).apply() }
+        if (p.kind == "finder") { finderEnabled = false; finderMode = false; finderResults = emptyList(); finderRanked = emptyList(); clearFinderQuestion(); finder.unload(); prefs.edit().putBoolean("finder", false).apply() }
         val title = packTitle(p)
         viewModelScope.launch {
             packStates = withContext(io) { dbs.remove(p.file); readPackStates() }
@@ -1566,7 +1566,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (on && !finderAvailable) { finderPack?.let { requestDownload(it, AfterDownload.Finder) }; return }
         finderEnabled = on
         prefs.edit().putBoolean("finder", on).apply()
-        if (!on) { finderMode = false; finderResults = emptyList(); finder.unload() }
+        if (!on) { finderMode = false; finderResults = emptyList(); finderRanked = emptyList(); clearFinderQuestion(); finder.unload() }
     }
 
     /** The Search page shows the description box instead of the words box. */
@@ -1581,37 +1581,137 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     private var finderJob: Job? = null
 
+    /** The ranking as the finder gave it, before the reader answered the question. */
+    private var finderRanked: List<FinderHit> = emptyList()
+
+    /** The one question of this search, or null: a direct match, results of one kind, or nothing to ask. */
+    var finderQuestion by mutableStateOf<mg.baiboly.core.finder.Clarification?>(null)
+        private set
+
+    /** What the reader answered (null: not yet, or "not sure / show all"). */
+    var finderChoice by mutableStateOf<mg.baiboly.core.finder.ClarifyChoice?>(null)
+        private set
+
+    /** The reader has answered (or declined): the question stays on screen, but is never asked again for this search. */
+    var finderAnswered by mutableStateOf(false)
+        private set
+
+    /** Answers the question: results of that kind move up, nothing is removed. A null [choice] is "not sure / show all". */
+    fun answerFinder(choice: mg.baiboly.core.finder.ClarifyChoice?) {
+        if (finderQuestion == null) return
+        finderChoice = choice
+        finderAnswered = true
+        finderResults = mg.baiboly.core.finder.Clarifier.rerank(finderRanked, choice) { it.result.passage.book }
+    }
+
     enum class FinderState { Idle, Working, Done, Failed }
 
-    /** A passage found: its words come from the Bible being searched, never from the model. */
-    data class FinderHit(val result: mg.baiboly.core.finder.FinderResult, val text: String, val more: Boolean)
+    /**
+     * A passage found: its words come from the Bible being searched, never from the model. [wordsFrom] names the
+     * English Bible whose words were matched when it is not the one shown (an English description over a Malagasy text).
+     */
+    data class FinderHit(val result: mg.baiboly.core.finder.FinderResult, val text: String, val more: Boolean, val wordsFrom: String? = null)
+
+    /**
+     * The English Bible an English description is matched against word for word: the one being searched if it is
+     * English, else the first one on the phone, the Berean Standard Bible (the text of the meaning index) first. The
+     * Douay-Rheims numbers the Psalms differently and is left out. Null when no English Bible is on the phone
+     * (the KJV's tagged English words, always there, are used then).
+     */
+    private fun finderEnglishText(searched: String): String? {
+        val order = listOf("bsb", "kjv", "web", "lsv", "bbe", "webc")
+        if (searched in order) return searched
+        return order.firstOrNull { isAvailable(it) }
+    }
+
+    /**
+     * The Bible whose words a description in [lang] is matched against: English as [finderEnglishText]; French: the one
+     * being searched if French, else the first French Bible on the phone (null if none); Malagasy (and anything else):
+     * the one being searched if Malagasy, else the Malagasy 1865, always there.
+     */
+    private fun finderWordsText(lang: String, searched: String): String? = when (lang) {
+        "en" -> finderEnglishText(searched)
+        "fr" -> listOf("lsg1910", "darby_fr", "ncl_fr", "crampon").let { fr -> if (searched in fr) searched else fr.firstOrNull { isAvailable(it) } }
+        else -> if (bible.translation(searched).lang == "mg") searched else BibleRepository.PRIMARY
+    }
+
+    /** A verse key of [translation] in the numbering of the finder's index (the English texts', i.e. the KJV's). */
+    private fun toIndexNumbering(translation: String, l: mg.baiboly.core.finder.LexicalHits): mg.baiboly.core.finder.LexicalHits {
+        if (translation != BibleRepository.PRIMARY || l.isEmpty) return l
+        fun key(k: Int): Int {
+            val r = study.mgToKjv(VerseRef(k / 1_000_000, k / 1_000 % 1_000, k % 1_000))
+            return mg.baiboly.core.finder.verseKey(r.book, r.chapter, r.verse)
+        }
+        val scores = HashMap<Int, Double>()
+        val terms = HashMap<Int, List<String>>()
+        for ((k, s) in l.verseScores) { val m = key(k); if (s > (scores[m] ?: 0.0)) { scores[m] = s; terms[m] = l.verseTerms[k].orEmpty() } }
+        return mg.baiboly.core.finder.LexicalHits(scores, terms)
+    }
+
+    /** A passage of the finder's index (KJV numbering) in the numbering of [translation]. */
+    private fun fromIndexNumbering(translation: String, p: Passage): Passage {
+        if (translation != BibleRepository.PRIMARY) return p
+        val a = study.kjvToMg(VerseRef(p.book, p.chapter, p.verseStart))
+        val b = study.kjvToMg(VerseRef(p.book, p.chapter, p.verseEnd))
+        return runCatching { Passage(p.book, a.chapter, a.verse, if (b.chapter == a.chapter) maxOf(a.verse, b.verse) else a.verse) }.getOrDefault(p)
+    }
 
     fun findPassage(q: String) {
         finderQuery = q
         finderJob?.cancel()
-        if (q.isBlank()) { finderResults = emptyList(); finderState = FinderState.Idle; return }
+        clearFinderQuestion()
+        if (q.isBlank()) { finderResults = emptyList(); finderRanked = emptyList(); finderState = FinderState.Idle; return }
         finderState = FinderState.Working
         val translation = if (isAvailable(searchTranslation)) searchTranslation else BibleRepository.PRIMARY
         finderJob = viewModelScope.launch {
             val outcome = withContext(io) {
                 runCatching {
                     val model = finder.load()
-                    val english = mg.baiboly.core.finder.QueryLanguage.guess(q) == "en"
+                    val lang = mg.baiboly.core.finder.QueryLanguage.guess(q)
+                    val english = lang == "en"
                     val vector = if (english) model.encoder.encode(q) else null
-                    val hits = model.engine.search(vector, bible.lexicalHits(translation, q), 10)
-                    english to hits.map { r ->
+                    // multilingual-e5-small reads English and French (measured: it does not help Malagasy descriptions,
+                    // which are searched by the words of a Malagasy Bible). A failure leaves the other evidence.
+                    val e5Vector = if (english || lang == "fr") model.e5?.let { e5 -> runCatching { e5.encode(q) }.getOrNull() } else null
+                    // The words of a description are matched in a Bible of its own language, never in another language's
+                    // text (English "to" is Malagasy "tò"); the passages found are then shown in the Bible being searched,
+                    // whose verses run parallel. Without an English Bible on the phone, the KJV's tagged English words
+                    // (study.db, always there) stand in for one; without a French Bible, a French description is read
+                    // by meaning alone.
+                    val wordsText = finderWordsText(lang, translation)
+                    val lexical = when {
+                        wordsText != null -> toIndexNumbering(wordsText, bible.lexicalHits(wordsText, q, expand = english))
+                        english -> study.kjvLexicalHits(q)
+                        else -> mg.baiboly.core.finder.LexicalHits.NONE
+                    }
+                    val wordsFrom = (wordsText ?: if (english) "kjv" else null)?.takeIf { it != translation }?.let { bible.translation(it).shortName }
+                    // the section headings ("The Parable of the Prodigal Son") are English: read for English descriptions
+                    val headingWords = if (english) mg.baiboly.core.finder.QueryExpansion.expand(q) else emptyMap()
+                    val books = mg.baiboly.core.finder.QueryExpansion.books(q)
+                    val hits = model.engine.search(vector, lexical, 10, headingWords, books, e5Vector)
+                    val wordsOnly = vector == null && e5Vector == null
+                    wordsOnly to hits.map { found ->
+                        val r = found.copy(passage = fromIndexNumbering(translation, found.passage))
                         val p = r.passage
                         val last = minOf(p.verseEnd, p.verseStart + 5)
                         val text = bible.verses(translation, p.book, p.chapter, p.verseStart, last)
                             .joinToString(" ") { "${it.verse} ${it.text}" }
-                        FinderHit(r, text, p.verseEnd > last)
+                        FinderHit(r, text, p.verseEnd > last, wordsFrom)
                     }
                 }
             }
-            outcome.onSuccess { (english, hits) -> finderWordsOnly = !english; finderResults = hits; finderState = FinderState.Done }
+            outcome.onSuccess { (wordsOnly, hits) ->
+                finderWordsOnly = wordsOnly
+                finderRanked = hits
+                finderResults = hits
+                finderQuestion = mg.baiboly.core.finder.Clarifier.ask(hits.map { it.result })
+                finderState = FinderState.Done
+            }
                 .onFailure { if (it !is kotlinx.coroutines.CancellationException) finderState = FinderState.Failed }
         }
     }
+
+    private fun clearFinderQuestion() { finderQuestion = null; finderChoice = null; finderAnswered = false }
 
     /** Opens a passage that was found, in the Bible it was found in. */
     fun openFound(p: Passage, wholeChapter: Boolean = false) {

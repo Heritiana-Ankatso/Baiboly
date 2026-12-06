@@ -196,6 +196,12 @@
     <string name="whats_new_ok">Fermer</string>
     <string name="updates_hint">Les mises à jour s’installent par-dessus l’application, depuis l’application, et conservent vos listes, notes, surlignages, réglages et Bibles téléchargées. Les nouvelles versions sont publiées sur la page GitHub du projet (Releases).</string>
     <string-array name="whats_new_items">
+        <item>Retrouver un passage comprend vos propres mots, en anglais et en français : un petit modèle de sens fonctionne sur le téléphone (mettez à jour le téléchargement de Retrouver un passage, environ 78 Mo, dans Réglages › Bible › Téléchargements).</item>
+        <item>Retrouver un passage : les descriptions en français fonctionnent quelle que soit la Bible lue, et les descriptions des dictionnaires d’Easton et de Nave aident (« un gamin tue un géant avec une pierre » fait apparaître David et Goliath).</item>
+        <item>Retrouver un passage connaît le nom des passages : « le fils prodigue », « le bon Samaritain », « le sermon sur la montagne » viennent maintenant en premier (mettez à jour le téléchargement de Retrouver un passage dans Réglages › Bible › Téléchargements).</item>
+        <item>Retrouver un passage : une histoire racontée avec vos mots rejoint ceux de la Bible (« hair stuck on a tree » trouve Absalom, dont la tête s’est prise dans un chêne) ; « dans l’Ancien Testament » ou « dans le Nouveau Testament » limite la recherche.</item>
+        <item>Retrouver un passage : une description en anglais trouve maintenant le passage quand vous lisez la Bible malgache ou française (elle était comparée aux mots malgaches, et « the man who climbed a tree to see Jesus » donnait Jérémie 44). Les mots sont cherchés dans une Bible anglaise, et le passage s’affiche dans la Bible choisie.</item>
+        <item>Retrouver un passage : quand les résultats mêlent plusieurs genres, une question (un récit, un enseignement, un poème ou une prophétie) fait passer ce genre en premier. Rien n’est masqué.</item>
         <item>Retrouver un passage (Réglages › Aides à la lecture, désactivé par défaut) : décrivez un passage dont vous vous souvenez à moitié (une histoire, une parole, une idée) et recevez des suggestions, chacune marquée Correspondance directe, possible ou Passage apparenté, avec le texte de la Bible et la raison. Demande un téléchargement d’environ 17 Mo ; les descriptions en anglais sont cherchées par le sens et les mots, dans les autres langues par les mots.</item>
         <item>Notes de prédication : le nom malgache de la partie « Bénédiction » est maintenant Tso-drano.</item>
         <item>Réglages › Mise en page › Afficher seulement le passage : un passage ouvert depuis une liste, une recherche ou un lien peut s’afficher seul, avec un lien pour lire tout le chapitre.</item>
@@ -667,7 +673,7 @@
     <string name="part_other">Autre partie…</string>
     <string name="part_name">Nom de la partie</string>
     <string name="finder_setting">Retrouver un passage</string>
-    <string name="finder_setting_hint">Décrivez un passage dont vous vous souvenez à moitié et recevez des suggestions. Demande un téléchargement d’environ 17 Mo ; la recherche par le sens lit l’anglais, les mots fonctionnent dans tous les textes.</string>
+    <string name="finder_setting_hint">Décrivez un passage dont vous vous souvenez à moitié et recevez des suggestions. Demande un téléchargement d’environ 67 Mo ; la recherche par le sens lit l’anglais et le français, les mots fonctionnent dans tous les textes.</string>
     <string name="finder_mode_words">Mots</string>
     <string name="finder_mode_find">Retrouver un passage</string>
     <string name="finder_hint">Décrivez ce dont vous vous souvenez : une histoire, une parole, une idée…</string>
@@ -676,14 +682,21 @@
     <string name="finder_working">Recherche…</string>
     <string name="finder_failed">L’index n’a pas pu être lu. Retirez-le dans Réglages › Téléchargements et téléchargez-le de nouveau.</string>
     <string name="finder_intro">Des pistes pour chercher : les mots affichés sont lus dans la Bible.</string>
-    <string name="finder_words_only">Recherche par les mots seulement : la recherche par le sens lit l’anglais.</string>
+    <string name="finder_words_only">Recherche par les mots seulement : la recherche par le sens lit l’anglais et le français.</string>
     <string name="tier_direct">Correspondance directe</string>
     <string name="tier_possible">Correspondance possible</string>
     <string name="tier_related">Passage apparenté</string>
     <string name="finder_meaning">Sens proche</string>
     <string name="finder_words">Mots en commun : %1$s</string>
+    <string name="finder_words_in">Mots en commun (%1$s) : %2$s</string>
     <string name="finder_read">Lire</string>
     <string name="finder_chapter">Tout le chapitre</string>
+    <string name="finder_ask">Une question pour affiner : quel genre de passage était-ce ?</string>
+    <string name="finder_asked">Les passages de ce genre viennent en premier. Rien n’est masqué.</string>
+    <string name="finder_ask_story">Un récit ou un événement</string>
+    <string name="finder_ask_teaching">Un enseignement ou une instruction</string>
+    <string name="finder_ask_poem">Un poème, une prière ou une prophétie</string>
+    <string name="finder_ask_all">Je ne sais pas / tout afficher</string>
     <string name="pack_finder">Retrouver un passage (index)</string>
-    <string name="pack_finder_note">Recherche par le sens pour les descriptions en anglais ; les mots fonctionnent dans toutes les langues</string>
+    <string name="pack_finder_note">Recherche par le sens pour les descriptions en anglais et en français ; les mots fonctionnent dans toutes les langues</string>
 </resources>

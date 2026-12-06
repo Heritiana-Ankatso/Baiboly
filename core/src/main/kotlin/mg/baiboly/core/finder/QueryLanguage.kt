@@ -22,14 +22,22 @@ object QueryLanguage {
     private val malagasy = setOf(
         "ny", "sy", "ary", "izay", "fa", "tamin", "ao", "no", "dia", "ho", "amin", "an", "ka", "teo", "inona", "iza", "aiza", "izany", "izy",
         "ireo", "mba", "tsy", "misy", "hoe", "nanao", "namaky", "andalana", "tantara", "baiboly", "fahatsiarovana",
+        "i", "ilay", "lehilahy", "vehivavy", "zazalahy", "zazavavy", "nisy", "azy", "aho", "ahy", "ianao", "anao", "hoy", "raha", "rehefa",
+        "avy", "teny", "tany", "ireny", "olona", "nandritra", "teo", "tao", "nefa", "koa", "satria", "mbola", "efa", "taorian", "nankany",
     )
+
+    /** A word in two lists ("an": English and Malagasy; "i": English and Malagasy "an'i") says nothing about the language. */
+    private val shared: Set<String> = (english intersect malagasy) + (english intersect french) + (french intersect malagasy)
+
+    private val malagasyJoin = Regex("\\p{L}+'(i|ny)(?![\\p{L}])")
 
     /** "en", "fr" or "mg". */
     fun guess(query: String): String {
         val words = TextNorm.norm(query).split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
-        val en = words.count { it in english }
-        val fr = words.count { it in french }
-        val mg = words.count { it in malagasy }
+        val en = words.count { it in english && it !in shared }
+        val fr = words.count { it in french && it !in shared }
+        // Malagasy joins a word to the article "i" or "ny" with an apostrophe (an'i Jesosy, amin'ny, zanak'i): a sure sign
+        val mg = words.count { it in malagasy && it !in shared } + malagasyJoin.findAll(TextNorm.norm(query)).count()
         return when {
             fr > en && fr >= mg -> "fr"
             mg > en && mg > fr -> "mg"

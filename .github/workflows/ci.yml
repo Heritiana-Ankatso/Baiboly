@@ -32,6 +32,14 @@ jobs:
           # the action's default ("tools") no longer exists in the SDK manager
           packages: 'platform-tools platforms;android-35'
       - uses: gradle/actions/setup-gradle@v4
+      # the meaning model of Find a passage (1.4 GB from Hugging Face, pinned by SHA-256) and the passage vectors made with it
+      # (named by a hash of their texts and the model revision, so a stale file is never used): kept between runs
+      - uses: actions/cache@v4
+        with:
+          path: |
+            tools/.cache/e5-*
+          key: e5-${{ hashFiles('tools/finder/build_e5.py', 'tools/finder/e5.py', 'tools/finder/descriptions.py') }}
+          restore-keys: e5-
       - name: Bible data (licence-checked sources)
         run: python3 tools/build_data.py
       - name: Silence check

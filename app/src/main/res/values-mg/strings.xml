@@ -198,6 +198,12 @@
     <string name="whats_new_ok">Hidio</string>
     <string name="updates_hint">Mipetraka eo ambonin’ny fampiharana ny fanavaozana, avy ao anatin’ny fampiharana ihany, ary tsy mamafa ny lisitra, ny fanamarihana, ny voaloko, ny fikiranao ary ny Baiboly nalainao. Ao amin’ny pejy GitHub an’ny tetikasa (Releases) no mivoaka ny versiona vaovao.</string>
     <string-array name="whats_new_items">
+        <item>Hitady andalana dia mahazo ny teninao manokana, amin’ny teny anglisy sy frantsay: modely kely mahafantatra ny dikany no mandeha ao amin’ny finday (havaozy ny fampidinana Hitady andalana, eo amin’ny 78 Mo, ao amin’ny Fikirana › Baiboly › Azo alaina).</item>
+        <item>Hitady andalana: mandeha ny filazana amin’ny teny frantsay na inona na inona Baiboly vakianao, ary manampy ny famaritana ao amin’ny rakibolana Easton sy Nave (“a kid kills a giant with a rock” dia mampiseho an’i Davida sy Goliata).</item>
+        <item>Hitady andalana dia mahafantatra ny anaran’ny andalana: “the prodigal son”, “the good Samaritan”, “the Sermon on the Mount” no voalohany ankehitriny (havaozy ny fampidinana Hitady andalana ao amin’ny Fikirana › Baiboly › Azo alaina).</item>
+        <item>Hitady andalana: ny tantara lazainao amin’ny teninao manokana dia mahita ny an’ny Baiboly (“hair stuck on a tree” dia mahita an’i Absaloma, izay voahazon’ ny hazo terebinta ny lohany); “Testamenta Taloha” na “Testamenta Vaovao” dia mametra ny fikarohana ao.</item>
+        <item>Hitady andalana: ny famaritana amin’ny teny anglisy dia mahita ny andalana na dia mamaky ny Baiboly malagasy na frantsay aza ianao (nampitahaina tamin’ny teny malagasy izy teo aloha, ka nanome an’i Jeremia 44 ny hoe “the man who climbed a tree to see Jesus”). Karohina ao amin’ny Baiboly anglisy ny teny, ary aseho ao amin’ny Baiboly nofidinao ny andalana.</item>
+        <item>Hitady andalana: raha samy hafa karazana ny valiny, fanontaniana iray (tantara, fampianarana, tononkalo na faminaniana) no mametraka io karazana io ho voalohany. Tsy misy afenina.</item>
         <item>Hitady andalana (Fikirana › Fanampiana amin’ny famakiana, tsy mandeha raha tsy novonoina): farito ny andalana tsy tsaroanao tsara (tantara, teny, hevitra) dia hahazo soso-kevitra, samy misy marika Mifanaraka mivantana, Mety mifanaraka na Andalana mifandray, miaraka amin’ny soratry ny Baiboly sy ny antony. Mila fakana eo amin’ny 17 Mo; ny filazana amin’ny anglisy dia karohina araka ny dikany sy ny teny, ny fiteny hafa araka ny teny ihany.</item>
         <item>Fanamarihana toriteny: Tso-drano no anaran’ny ampahany fitahiana amin’ny teny malagasy.</item>
         <item>Fikirana › Endrika pejy › Aseho ireo andininy voafidy ihany: ny andalana nosokafana avy amin’ny lisitra, fikarohana na rohy dia azo aseho irery, miaraka amin’ny rohy hamakiana ny toko manontolo.</item>
@@ -669,7 +675,7 @@
     <string name="part_other">Ampahany hafa…</string>
     <string name="part_name">Anaran’ny ampahany</string>
     <string name="finder_setting">Hitady andalana</string>
-    <string name="finder_setting_hint">Faritano ny andalana tsy tsaroanao tsara dia hahazo soso-kevitra ianao. Mila fakana eo amin’ny 17 Mo; ny fikarohana araka ny dikany dia mamaky anglisy, ny teny kosa mandeha amin’ny soratra rehetra.</string>
+    <string name="finder_setting_hint">Faritano ny andalana tsy tsaroanao tsara dia hahazo soso-kevitra ianao. Mila fakana eo amin’ny 67 Mo; ny fikarohana araka ny dikany dia mamaky anglisy sy frantsay, ny teny kosa mandeha amin’ny soratra rehetra.</string>
     <string name="finder_mode_words">Teny</string>
     <string name="finder_mode_find">Hitady andalana</string>
     <string name="finder_hint">Farito izay tsaroanao: tantara, teny, hevitra…</string>
@@ -678,14 +684,22 @@
     <string name="finder_working">Mitady…</string>
     <string name="finder_failed">Tsy voavaky ny fanondroana. Esory ao amin’ny Fikirana › Azo alaina dia alao indray.</string>
     <string name="finder_intro">Soso-kevitra hoeo hojerena: ny teny aseho dia vakiana avy ao amin’ny Baiboly.</string>
-    <string name="finder_words_only">Karohina araka ny teny ihany: ny fikarohana araka ny dikany dia mamaky anglisy.</string>
+    <string name="finder_words_only">Karohina araka ny teny ihany: ny fikarohana araka ny dikany dia mamaky anglisy sy frantsay.</string>
     <string name="tier_direct">Mifanaraka mivantana</string>
     <string name="tier_possible">Mety mifanaraka</string>
     <string name="tier_related">Andalana mifandray</string>
     <string name="finder_meaning">Dikany mitovy</string>
     <string name="finder_words">Teny iombonana: %1$s</string>
+    <string name="finder_words_in">Teny iombonana (%1$s): %2$s</string>
     <string name="finder_read">Vakio</string>
     <string name="finder_chapter">Ny toko manontolo</string>
+    <!-- TODO native check (Malagasy): wording of the question and its choices, written without a native reviewer -->
+    <string name="finder_ask">Fanontaniana iray hanatsorana azy: karazana andalana inona moa izany?</string>
+    <string name="finder_asked">Ny andalana karazana izany no aseho aloha. Tsy misy afenina.</string>
+    <string name="finder_ask_story">Tantara na zava-nitranga</string>
+    <string name="finder_ask_teaching">Fampianarana na toromarika</string>
+    <string name="finder_ask_poem">Tononkalo, vavaka na faminaniana</string>
+    <string name="finder_ask_all">Tsy azoko / asehoy daholo</string>
     <string name="pack_finder">Hitady andalana (fanondroana)</string>
-    <string name="pack_finder_note">Fikarohana araka ny dikany ho an’ny filazana amin’ny anglisy; mandeha amin’ny fiteny rehetra ny teny</string>
+    <string name="pack_finder_note">Fikarohana araka ny dikany ho an’ny filazana amin’ny anglisy sy frantsay; mandeha amin’ny fiteny rehetra ny teny</string>
 </resources>
