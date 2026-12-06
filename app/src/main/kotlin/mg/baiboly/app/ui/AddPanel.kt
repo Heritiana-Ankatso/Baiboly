@@ -339,8 +339,13 @@ fun Key(
 }
 
 
-/** The colours of a book key: the Old Testament's and the New Testament's are told apart at a glance. */
+/**
+ * The colours of a book key, from the theme's own slots so every palette, day and night, keeps its look:
+ * the Old Testament in the gold wash (secondary), the New Testament in the palette's third hue (tertiary:
+ * green, purple, teal or blue by palette, always apart from the gold; primary would be grey beside gold in
+ * Paper and Slate). The text is the theme's ink, which every palette makes legible on these washes.
+ */
 @Composable
-fun testamentColors(oldTestament: Boolean): Pair<Color, Color> =
-    if (oldTestament) MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-    else MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+fun testamentColors(oldTestament: Boolean): Pair<Color, Color> = MaterialTheme.colorScheme.let {
+    if (oldTestament) it.secondaryContainer to it.onSecondaryContainer else it.tertiaryContainer to it.onSurface
+}
