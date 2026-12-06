@@ -198,6 +198,10 @@
     <string name="whats_new_ok">Hidio</string>
     <string name="updates_hint">Mipetraka eo ambonin’ny fampiharana ny fanavaozana, avy ao anatin’ny fampiharana ihany, ary tsy mamafa ny lisitra, ny fanamarihana, ny voaloko, ny fikiranao ary ny Baiboly nalainao. Ao amin’ny pejy GitHub an’ny tetikasa (Releases) no mivoaka ny versiona vaovao.</string>
     <string-array name="whats_new_items">
+        <item>Afaka mihoatra ny toko iray ny andalana ao amin’ny lisitra: soraty hoe “Isa 8: 23-9: 6” (na “Mat 5-7”) dia mivoaka ho lahatsoratra iray.</item>
+        <item>Ao amin’ny ⋮ an’ny lisitra: “Ireo andininy voafidy ihany no aseho”, tsy misy ny toko manodidina.</item>
+        <item>Fiangonana: ny andalana ambany sy ny bokotra toko mitsingevana dia tsy misy intsony; ampiasao ny lisitra ambony na ahintsano.</item>
+        <item>Fampidirana andininy: tsy mikatona intsony ny takila rehefa mihazakazaka any ambany ny rantsan-tànana mamakivaky ny boky, ary misaraka sy samy manana ny volony ny Testamenta Taloha sy ny Vaovao.</item>
         <item>Hitady andalana dia mahazo ny teninao manokana, amin’ny teny anglisy sy frantsay: modely kely mahafantatra ny dikany no mandeha ao amin’ny finday (havaozy ny fampidinana Hitady andalana, eo amin’ny 78 Mo, ao amin’ny Fikirana › Baiboly › Azo alaina).</item>
         <item>Hitady andalana: mandeha ny filazana amin’ny teny frantsay na inona na inona Baiboly vakianao, ary manampy ny famaritana ao amin’ny rakibolana Easton sy Nave (“a kid kills a giant with a rock” dia mampiseho an’i Davida sy Goliata).</item>
         <item>Hitady andalana dia mahafantatra ny anaran’ny andalana: “the prodigal son”, “the good Samaritan”, “the Sermon on the Mount” no voalohany ankehitriny (havaozy ny fampidinana Hitady andalana ao amin’ny Fikirana › Baiboly › Azo alaina).</item>

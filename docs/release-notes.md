@@ -1,3 +1,12 @@
+## Baiboly 1.17.0
+
+**Install:** update from Settings › Updates › *Download and install*, or download the APK below. Your lists, notes, highlights, settings and downloaded Bibles are kept (the lists and history database gains one field in an automatic update). No data change: the optional downloads stay those of *data-16*.
+
+* **Passages across chapters.** One list item can run over a chapter boundary: *Isa 8: 23-9: 6*, or whole chapters, *Mat 5-7*. It opens as one text, the shading continues into the next chapter, and notes, links and the sermon note's passages line understand it.
+* **Show only the passage** is now one tap in the list's ⋮ menu (it was in Settings › Page layout): just the verses, with no chapter around them.
+* **Church mode, more room.** The bottom previous/next passage row and the floating chapter buttons are gone; the list strip and a sideways swipe move between passages.
+* **Add verses.** A slip downwards while scrolling the book row no longer closes the panel. The Old and New Testament are shown apart, in their own theme colours (also in Books).
+
 ## Baiboly 1.16.0
 
 **Install:** update from Settings › Updates › *Download and install*, or download the APK below. Your lists, notes, highlights, settings and downloaded Bibles are kept. **Data change:** the optional downloads are now those of *data-16*. The Find a passage download grows to about **78 MB** (it now holds a meaning model); phones keep using what they have and are offered an *Update* in Settings › Bible › Downloads.

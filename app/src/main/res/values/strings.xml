@@ -213,6 +213,10 @@
     <string name="whats_new_ok">Close</string>
     <string name="updates_hint">Updates install over the app, from within the app, and keep your lists, notes, highlights, settings and downloaded Bibles. New versions are published on the project’s GitHub page (Releases).</string>
     <string-array name="whats_new_items">
+        <item>A passage in the service list can run across chapters: type “Isa 8: 23-9: 6” (or “Mat 5-7”) and it opens as one text.</item>
+        <item>The list’s ⋮ menu has “Show only the passage”: just those verses, without the chapter around them.</item>
+        <item>Church mode: the bottom passage row and the floating chapter buttons are gone; use the list strip or swipe.</item>
+        <item>Add verses: a slip downwards while scrolling the book row no longer closes the panel, and the Old and New Testament are apart, in their own colours.</item>
         <item>Find a passage understands your own words, in English and French: a small meaning model runs on the phone (update the Find a passage download, about 78 MB, in Settings › Bible › Downloads).</item>
         <item>Find a passage: French descriptions now work whichever Bible you read, and the descriptions of Easton’s and Nave’s dictionaries help (“a kid kills a giant with a rock” brings up David and Goliath).</item>
         <item>Find a passage knows the names of passages: “the prodigal son”, “the good Samaritan”, “the Sermon on the Mount” now come first (update the Find a passage download in Settings › Bible › Downloads).</item>

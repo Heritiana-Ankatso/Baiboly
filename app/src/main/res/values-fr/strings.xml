@@ -196,6 +196,10 @@
     <string name="whats_new_ok">Fermer</string>
     <string name="updates_hint">Les mises à jour s’installent par-dessus l’application, depuis l’application, et conservent vos listes, notes, surlignages, réglages et Bibles téléchargées. Les nouvelles versions sont publiées sur la page GitHub du projet (Releases).</string>
     <string-array name="whats_new_items">
+        <item>Un passage de la liste peut s’étendre sur plusieurs chapitres : tapez « Isa 8: 23-9: 6 » (ou « Mat 5-7 ») et il s’ouvre comme un seul texte.</item>
+        <item>Le menu ⋮ de la liste propose « Afficher seulement le passage » : ces versets seuls, sans le chapitre autour.</item>
+        <item>Mode Église : la rangée de passages en bas et les boutons de chapitre flottants ont disparu ; utilisez la liste ou glissez.</item>
+        <item>Ajouter des versets : un geste vers le bas en faisant défiler les livres ne ferme plus le panneau, et l’Ancien et le Nouveau Testament sont séparés, chacun dans sa couleur.</item>
         <item>Retrouver un passage comprend vos propres mots, en anglais et en français : un petit modèle de sens fonctionne sur le téléphone (mettez à jour le téléchargement de Retrouver un passage, environ 78 Mo, dans Réglages › Bible › Téléchargements).</item>
         <item>Retrouver un passage : les descriptions en français fonctionnent quelle que soit la Bible lue, et les descriptions des dictionnaires d’Easton et de Nave aident (« un gamin tue un géant avec une pierre » fait apparaître David et Goliath).</item>
         <item>Retrouver un passage connaît le nom des passages : « le fils prodigue », « le bon Samaritain », « le sermon sur la montagne » viennent maintenant en premier (mettez à jour le téléchargement de Retrouver un passage dans Réglages › Bible › Téléchargements).</item>
