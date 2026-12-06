@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +40,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.SheetValue
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,7 +102,23 @@ fun parseErrorText(e: ParseError?): String? {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddPanel(vm: AppViewModel, onDismiss: () -> Unit) {
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // a finger on the book grid or the suggestions is scrolling them sideways: a slip downwards must not close the panel
+    var holding by remember { mutableStateOf(false) }
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !(it == SheetValue.Hidden && holding) })
+    val scope = rememberCoroutineScope()
+    val release = remember { arrayOfNulls<Job>(1) }
+    val sideways = Modifier.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val down = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }
+                release[0]?.cancel()
+                if (down) holding = true
+                // kept a moment after the finger lifts: the sheet's own fling must not slip through either
+                else release[0] = scope.launch { delay(400); holding = false }
+            }
+        }
+    }
+    var oldTestament by remember { mutableStateOf(true) }
     var input by remember { mutableStateOf("") }
     var keypad by remember { mutableStateOf(true) }
     var lastAdded by remember { mutableStateOf<String?>(null) }
@@ -105,6 +129,7 @@ fun AddPanel(vm: AppViewModel, onDismiss: () -> Unit) {
     val books = remember(vm.recent, vm.bookUsage, catholic) {
         suggester.rankBooks(vm.recent, vm.bookUsage).filter { catholic || !it.isDeuterocanonical }
     }
+    LaunchedEffect(books) { books.firstOrNull()?.let { oldTestament = it.isOldTestament } }
     val error = parseErrorText(result.error)
     val bookLang = refLang()
 
@@ -179,7 +204,7 @@ fun AddPanel(vm: AppViewModel, onDismiss: () -> Unit) {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("suggestions"),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).then(sideways).testTag("suggestions"),
             ) {
                 items(suggestions, key = { it.newInput }) { s ->
                     SuggestionChip(
@@ -191,17 +216,30 @@ fun AddPanel(vm: AppViewModel, onDismiss: () -> Unit) {
                 }
             }
             if (keypad) {
-                // book grid: recent and most-used books first
+                // the Old and the New Testament apart, each in its own colour; recent and most-used books first in each
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(true to R.string.old_testament, false to R.string.new_testament).forEach { (old, label) ->
+                        val (bg, fg) = testamentColors(old)
+                        FilterChip(
+                            selected = oldTestament == old, onClick = { oldTestament = old },
+                            label = { Text(stringResource(label)) },
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = bg, selectedLabelColor = fg),
+                            modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("add-testament:${if (old) 0 else 1}"),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
                 LazyHorizontalGrid(
                     rows = GridCells.Fixed(3),
-                    modifier = Modifier.fillMaxWidth().height(164.dp).testTag("book-grid"),
+                    modifier = Modifier.fillMaxWidth().height(164.dp).then(sideways).testTag("book-grid"),
                     contentPadding = PaddingValues(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    items(books, key = { it.id }) { b ->
+                    items(books.filter { it.isOldTestament == oldTestament }, key = { it.id }) { b ->
                         // shown in the Bible's language; typed as a name the parser cannot mistake ("Ésaïe", not "Es")
-                        Key(b.abbr(bookLang), Modifier.width(72.dp).testTag("book:${b.shortLabel}"), tonal = true) {
+                        val (bg, fg) = testamentColors(b.isOldTestament)
+                        Key(b.abbr(bookLang), Modifier.width(72.dp).testTag("book:${b.shortLabel}"), tonal = true, container = bg, content = fg) {
                             tapBook(if (bookLang == "mg") b.shortLabel else b.name(bookLang))
                         }
                     }
@@ -267,16 +305,18 @@ fun Key(
     enabled: Boolean = true,
     contentDescription: String? = null,
     onLongClick: (() -> Unit)? = null,
+    container: Color? = null,
+    content: Color? = null,
     onClick: () -> Unit,
 ) {
     val gold = LocalOrnament.current.gold
-    val bg = when {
+    val bg = container ?: when {
         primary && enabled -> MaterialTheme.colorScheme.primary
         primary -> MaterialTheme.colorScheme.surfaceVariant
         tonal -> MaterialTheme.colorScheme.secondaryContainer
         else -> MaterialTheme.colorScheme.surfaceContainerLowest
     }
-    val fg = when {
+    val fg = content ?: when {
         primary && enabled -> MaterialTheme.colorScheme.onPrimary
         primary -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
         tonal -> MaterialTheme.colorScheme.onSecondaryContainer
@@ -298,3 +338,9 @@ fun Key(
     }
 }
 
+
+/** The colours of a book key: the Old Testament's and the New Testament's are told apart at a glance. */
+@Composable
+fun testamentColors(oldTestament: Boolean): Pair<Color, Color> =
+    if (oldTestament) MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+    else MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
