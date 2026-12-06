@@ -39,7 +39,7 @@
     <string name="add_verses">Ajouter des versets</string>
     <string name="keypad">Pavé</string>
     <string name="keyboard">Clavier</string>
-    <string name="entry_hint">ex. Jao 3: 16 ou Efe 2: 4, 8-9</string>
+    <string name="entry_hint">ex. Jao 3: 16 ou Efe 2: 4, 8-9 ou Isa 8: 23-9: 6</string>
     <string name="backspace">Effacer le dernier caractère</string>
     <string name="clear">Effacer</string>
     <string name="added_x">Ajouté : %1$s</string>

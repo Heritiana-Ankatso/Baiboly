@@ -46,7 +46,7 @@
     <string name="add_verses">Add verses</string>
     <string name="keypad">Keypad</string>
     <string name="keyboard">Keyboard</string>
-    <string name="entry_hint">e.g. Jao 3: 16 or Efe 2: 4, 8-9</string>
+    <string name="entry_hint">e.g. Jao 3: 16 or Efe 2: 4, 8-9 or Isa 8: 23-9: 6</string>
     <string name="backspace">Delete last character</string>
     <string name="clear">Clear</string>
     <string name="added_x">Added: %1$s</string>

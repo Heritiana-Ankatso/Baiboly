@@ -54,6 +54,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Menu
@@ -349,7 +350,7 @@ fun MainScreen(vm: AppViewModel) {
 fun readerTitle(vm: AppViewModel): String {
     val lang = vm.translations.firstOrNull { it.id == vm.translationId }?.lang ?: "mg"
     val focus = vm.location.focus
-    return if (focus != null && !focus.isWholeChapter && focus.book == vm.location.book && focus.chapter == vm.location.chapter)
+    return if (focus != null && !focus.isWholeChapter && focus.book == vm.location.book && vm.location.chapter in focus.chapters)
         focus.longLabel(lang) else Canon.book(vm.location.book).name(lang) + " " + vm.location.chapter
 }
 
@@ -646,6 +647,13 @@ private fun ListStrip(vm: AppViewModel, onAdd: () -> Unit) {
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
+                // the list's passages alone, or shaded within their chapters (the same switch as Settings › Page layout)
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.passage_only)) },
+                    trailingIcon = { if (vm.passageOnly) Icon(Icons.Filled.Check, null) },
+                    onClick = { vm.changePassageOnly(!vm.passageOnly); listMenu = false },
+                    modifier = Modifier.testTag("list-passage-only"),
+                )
                 DropdownMenuItem(text = { Text(stringResource(R.string.rename_list)) }, onClick = { rename = true; listMenu = false })
                 DropdownMenuItem(text = { Text(stringResource(R.string.new_list)) }, onClick = { vm.newList(); listMenu = false })
                 DropdownMenuItem(text = { Text(stringResource(R.string.saved_lists)) }, onClick = {
@@ -723,24 +731,31 @@ private fun Reader(
         margin = when (vm.pageMargin) { PageMargin.Narrow -> 8.dp; PageMargin.Normal -> 14.dp; PageMargin.Wide -> 26.dp },
         lang = lang,
     )
-    val focus = vm.location.focus?.takeIf { it.book == vm.location.book && it.chapter == vm.location.chapter && !it.isWholeChapter }
-    // "Show only the passage" (Settings › Page layout): the verses of the passage alone, with no chapter around them
+    // a passage across chapters keeps its focus while the chapter being read is any of those it touches
+    val focus = vm.location.focus?.takeIf { it.book == vm.location.book && vm.location.chapter in it.chapters && !it.isWholeChapter }
+    // "Show only the passage" (Settings › Page layout, or the list's menu): the verses of the passage alone, with no chapter around them
     val only = focus?.takeIf { vm.passageOnly }
+    val live = ch?.let { ChapterBlock(it, vm.chapterHighlights, vm.chapterNotes) }
+    // a passage across chapters: all its chapters one after the other, the chapter being read with its live notes
+    val span = if (focus != null && ch != null) vm.spanBlocks.map { if (it.text.book == ch.book && it.text.chapter == ch.chapter) live!! else it } else emptyList()
     // continuous reading: the chapters before and after run on above and below the one being read
-    val blocks = listOfNotNull(
-        vm.previousBlock?.takeIf { vm.continuousReading && ch != null && only == null },
-        ch?.let { ChapterBlock(it, vm.chapterHighlights, vm.chapterNotes) },
-        vm.nextBlock?.takeIf { vm.continuousReading && ch != null && only == null },
-    ).filter { it.text.translation == ch?.translation }.distinctBy { it.text.book to it.text.chapter }
+    val around = vm.continuousReading && ch != null && only == null
+    val blocks = (if (span.isNotEmpty()) {
+        // the neighbours join only at the ends of the passage
+        listOfNotNull(vm.previousBlock?.takeIf { around && ch?.chapter == span.first().text.chapter }) + span +
+            listOfNotNull(vm.nextBlock?.takeIf { around && ch?.chapter == span.last().text.chapter })
+    } else listOfNotNull(vm.previousBlock?.takeIf { around }, live, vm.nextBlock?.takeIf { around }))
+        .filter { it.text.translation == ch?.translation }.distinctBy { it.text.book to it.text.chapter }
     val rows: List<Placed> = remember(blocks.map { System.identityHashCode(it.text) }, lang, paragraphs, only) {
         buildList {
             for (b in blocks) {
                 val c = b.text
                 val out = mutableListOf<ReaderRow>()
-                if (only == null) out.add(ReaderRow.Title(Canon.book(c.book).name(lang), c.chapter))
+                // a passage alone has no title above it, but a chapter that begins part-way needs its number
+                if (only == null || (only.isMultiChapter && c.chapter != only.chapter)) out.add(ReaderRow.Title(Canon.book(c.book).name(lang), c.chapter))
                 val section = mutableListOf<ReaderRow.Verse>()
                 for (v in c.verses) {
-                    if (only != null && !only.contains(v.verse)) continue
+                    if (only != null && !only.covers(c.chapter, v.verse)) continue
                     val heads = c.headings[v.verse]
                     if (paragraphs && heads != null && section.isNotEmpty()) { out.addParagraphs(section); section.clear() }
                     heads?.forEach { out.add(ReaderRow.Heading(it)) }
@@ -846,7 +861,9 @@ private fun Reader(
             val hls = if (current) highlights else block?.highlights.orEmpty()
             val nts = if (current) notes else block?.notes.orEmpty()
             val sel = if (current) selected else emptySet()
-            val foc: (Int) -> Boolean = { v -> current && ((only == null && !vm.focusDismissed && focus?.contains(v) == true) || reading == v) }
+            val foc: (Int) -> Boolean = { v ->
+                (only == null && !vm.focusDismissed && focus != null && focus.book == pl.book && focus.covers(pl.chapter, v)) || (current && reading == v)
+            }
             // a tap in the chapter above or below makes it the chapter being read, then acts on it
             val tap: (Int) -> Unit = { v -> if (!current) vm.scrolledInto(pl.book, pl.chapter); onVerseTap(v) }
             val numberTap: (Int) -> Unit = { v -> if (!current) vm.scrolledInto(pl.book, pl.chapter); onNumberTap(v) }

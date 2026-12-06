@@ -19,7 +19,10 @@ sealed interface LinkTarget {
     val uri: String
 
     data class Verse(val passage: Passage) : LinkTarget {
-        override val uri: String get() = "bible:${passage.book}.${passage.chapter}.${passage.verseStart}-${passage.verseEnd}"
+        // a passage across chapters: "bible:23.8.23-9.6" (book 23, from 8:23 to 9:6)
+        override val uri: String get() =
+            if (passage.isMultiChapter) "bible:${passage.book}.${passage.chapter}.${passage.verseStart}-${passage.endChapter}.${passage.verseEnd}"
+            else "bible:${passage.book}.${passage.chapter}.${passage.verseStart}-${passage.verseEnd}"
     }
     data class Person(val id: Int) : LinkTarget { override val uri: String get() = "person:$id" }
     data class Event(val id: Int) : LinkTarget { override val uri: String get() = "event:$id" }
@@ -33,7 +36,11 @@ sealed interface LinkTarget {
             return runCatching {
                 when (scheme) {
                     "bible" -> {
-                        val (b, c, vs) = rest.split('.').let { Triple(it[0].toInt(), it[1].toInt(), it.getOrElse(2) { "0" }) }
+                        val parts = rest.split('.')
+                        if (parts.size == 4) {
+                            return@runCatching Verse(Passage(parts[0].toInt(), parts[1].toInt(), parts[2].substringBefore('-').toInt(), parts[3].toInt(), parts[2].substringAfter('-').toInt()))
+                        }
+                        val (b, c, vs) = Triple(parts[0].toInt(), parts[1].toInt(), parts.getOrElse(2) { "0" })
                         val v1 = vs.substringBefore('-').toInt()
                         val v2 = vs.substringAfter('-', vs).toInt()
                         Verse(Passage(b, c, v1, maxOf(v1, v2)))

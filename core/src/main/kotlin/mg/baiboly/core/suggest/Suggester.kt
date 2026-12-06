@@ -53,7 +53,7 @@ class Suggester(private val maxChips: Int = 80) {
                 }
             }
             is Stage.Verse -> {
-                recent.filter { it.book == st.book.id && it.chapter == st.chapter && !it.isWholeChapter }
+                recent.filter { it.book == st.book.id && it.chapter == st.chapter && !it.isWholeChapter && !it.isMultiChapter }
                     .filter { "${it.verseStart}".startsWith(st.typed) }.take(6).forEach {
                         val v = if (it.verseStart == it.verseEnd) "${it.verseStart}" else "${it.verseStart}-${it.verseEnd}"
                         add(Suggestion(it.shortLabel(), st.head + v, isRecent = true))

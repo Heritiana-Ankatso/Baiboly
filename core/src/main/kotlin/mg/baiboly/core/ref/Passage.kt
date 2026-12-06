@@ -3,18 +3,61 @@ package mg.baiboly.core.ref
 import mg.baiboly.core.bible.Canon
 
 /**
- * A contiguous range of verses in one chapter. [verseStart] == 0 means the
- * whole chapter (the user typed a chapter number alone).
+ * A contiguous range of verses. [verseStart] == 0 means the whole chapter (the user typed a chapter
+ * number alone). Normally it lies in one chapter; with [endChapter] > [chapter] it runs on into later
+ * chapters of the same book ("Isa 8: 23-9: 6"): [verseStart] is then a verse of [chapter] and
+ * [verseEnd] a verse of [endChapter].
  */
-data class Passage(val book: Int, val chapter: Int, val verseStart: Int = 0, val verseEnd: Int = verseStart) {
+data class Passage(
+    val book: Int,
+    val chapter: Int,
+    val verseStart: Int = 0,
+    val verseEnd: Int = verseStart,
+    val endChapter: Int = chapter,
+) {
     init {
         require(book in 1..Canon.BOOK_COUNT) { "book $book" }
-        require(verseStart >= 0 && verseEnd >= verseStart) { "range $verseStart-$verseEnd" }
+        require(endChapter >= chapter) { "chapters $chapter-$endChapter" }
+        if (endChapter == chapter) require(verseStart >= 0 && verseEnd >= verseStart) { "range $verseStart-$verseEnd" }
+        else require(verseStart >= 1 && verseEnd >= 1) { "range $chapter: $verseStart-$endChapter: $verseEnd" }
     }
 
     val isWholeChapter: Boolean get() = verseStart == 0
 
-    fun contains(verse: Int): Boolean = isWholeChapter || verse in verseStart..verseEnd
+    /** True when the passage runs across a chapter boundary. */
+    val isMultiChapter: Boolean get() = endChapter > chapter
+
+    /** The chapters the passage touches, first to last. */
+    val chapters: IntRange get() = chapter..endChapter
+
+    /** Whether verse [verse] of the first chapter belongs to the passage. */
+    fun contains(verse: Int): Boolean = covers(chapter, verse)
+
+    /** Whether verse [verse] of chapter [ch] (of the passage's book) belongs to the passage. */
+    fun covers(ch: Int, verse: Int): Boolean = when {
+        ch < chapter || ch > endChapter -> false
+        isWholeChapter -> true
+        ch > chapter && ch < endChapter -> true
+        ch == chapter && ch == endChapter -> verse in verseStart..verseEnd
+        ch == chapter -> verse >= verseStart
+        else -> verse <= verseEnd
+    }
+
+    /** Whether the two passages share a verse (a whole chapter shares with anything in it). */
+    fun overlaps(o: Passage): Boolean {
+        if (o.book != book) return false
+        val myEnd = if (isWholeChapter) Int.MAX_VALUE else verseEnd
+        val otherEnd = if (o.isWholeChapter) Int.MAX_VALUE else o.verseEnd
+        fun before(c1: Int, v1: Int, c2: Int, v2: Int) = c1 < c2 || (c1 == c2 && v1 <= v2)
+        return before(chapter, verseStart, o.endChapter, otherEnd) && before(o.chapter, o.verseStart, endChapter, myEnd)
+    }
+
+    /** The first and last verse the passage takes in chapter [ch] ([lastVerse] = the chapter's length), or null outside it. */
+    fun versesIn(ch: Int, lastVerse: Int): IntRange? = when {
+        ch < chapter || ch > endChapter -> null
+        isWholeChapter -> 1..lastVerse
+        else -> (if (ch == chapter) verseStart else 1)..(if (ch == endChapter) verseEnd else lastVerse)
+    }
 
     /** First verse to scroll to. */
     val firstVerse: Int get() = if (isWholeChapter) 1 else verseStart
@@ -31,6 +74,7 @@ data class Passage(val book: Int, val chapter: Int, val verseStart: Int = 0, val
 
     fun numbers(): String = when {
         isWholeChapter -> "$chapter"
+        isMultiChapter -> "$chapter: $verseStart-$endChapter: $verseEnd"
         verseStart == verseEnd -> "$chapter: $verseStart"
         else -> "$chapter: $verseStart-$verseEnd"
     }
@@ -51,7 +95,7 @@ data class Passage(val book: Int, val chapter: Int, val verseStart: Int = 0, val
                     else -> sb.append(", ").append(if (p.verseStart == p.verseEnd) "${p.verseStart}" else "${p.verseStart}-${p.verseEnd}")
                 }
                 lastBook = p.book
-                lastChapter = p.chapter
+                lastChapter = p.endChapter
             }
             return sb.toString()
         }
