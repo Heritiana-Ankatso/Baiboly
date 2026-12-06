@@ -245,10 +245,8 @@ fun MainScreen(vm: AppViewModel) {
             Column {
                 AnimatedVisibility(selected.isNotEmpty() && !pageStyle && noteDraft == null, enter = rise, exit = fadeOut(tween(90))) { selectionBar() }
                 AnimatedVisibility(selected.isEmpty() && noteDraft == null, enter = rise, exit = fadeOut(tween(90))) {
-                    Column {
-                        if (!church) ReadingBar(vm)
-                        if (church) ServiceBar(vm)
-                    }
+                    // Church has no bar here: the list strip and a sideways swipe move between passages
+                    Column { if (!church) ReadingBar(vm) }
                 }
             }
         },
@@ -280,7 +278,7 @@ fun MainScreen(vm: AppViewModel) {
                     onNoteTap = { n -> openNote(NoteDraft(n.passage, n.text, n.id)) },
                     onScrolling = { scrolling = it },
                 )
-                ChapterOverlay(vm, shown = !scrolling)
+                if (!church) ChapterOverlay(vm, shown = !scrolling)
                 // quick look: the passage in another language, its units… (Settings, Advanced, Quick look)
                 LaunchedEffect(selected) { quickLookClosed = false }
                 if (selected.isNotEmpty() && !quickLookClosed && toolsPassage == null && noteDraft == null) {
@@ -384,52 +382,6 @@ private fun ReaderTopBar(vm: AppViewModel) {
             }
         },
     )
-}
-
-/**
- * Church mode: move between the announced passages, one slim row at the foot: previous, where we are
- * in the list, next. Adding a passage lives in the list strip at the top, so nothing here is spent on it,
- * and with no list yet there is no bar at all.
- */
-@Composable
-private fun ServiceBar(vm: AppViewModel) {
-    val list = vm.list
-    if (list.isEmpty) return
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.fillMaxWidth()) {
-            GoldRule()
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                val prev = list.items.getOrNull(list.current - 1)
-                val next = list.items.getOrNull(list.current + 1)
-                ServiceStep(prev?.passage?.label(), forward = false, modifier = Modifier.weight(1f).testTag("service-prev")) {
-                    vm.selectItem(list.current - 1)
-                }
-                Text("${list.current + 1} / ${list.items.size}", style = MaterialTheme.typography.labelMedium, color = LocalOrnament.current.gold,
-                    modifier = Modifier.padding(horizontal = 10.dp))
-                ServiceStep(next?.passage?.label(), forward = true, modifier = Modifier.weight(1f).testTag("service-next")) {
-                    vm.selectItem(list.current + 1)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ServiceStep(label: String?, forward: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val enabled = label != null
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(24.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOrnament.current.gold.copy(alpha = if (enabled) 0.8f else 0.3f)),
-        contentPadding = PaddingValues(horizontal = 10.dp),
-        modifier = modifier.heightIn(min = 44.dp),
-    ) {
-        if (!forward) Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_item))
-        Text(label ?: "—", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f, fill = false))
-        if (forward) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_item))
-    }
 }
 
 /**

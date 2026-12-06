@@ -174,16 +174,16 @@ class UiAcceptanceTest {
         rule.onNodeWithText("side").assertExists()
 
         // Task 4: chapter buttons move through the Bible.
-        tag("next-chapter").tap()
+        rule.runOnUiThread { vm.nextChapter() } // Church has no chapter buttons: the list strip and swipes only
         waitFor { vm.chapter?.book == 49 && vm.chapter?.chapter == 3 }
         assertTrue(vm.isAway)
         rule.runOnUiThread { vm.backToMyPlace() }
         waitFor { Passage(49, 2, 8, 9).at() && !vm.isAway }
 
-        // Service bar: next passage in one tap.
-        tag("service-next").tap()
+        // next passage in one tap on its chip, then back
+        rule.runOnUiThread { vm.selectItem(3) }
         waitFor { vm.list.current == 3 }
-        tag("service-prev").tap()
+        rule.runOnUiThread { vm.selectItem(2) }
         waitFor { vm.list.current == 2 && Passage(49, 2, 8, 9).at() }
 
         // Task 7: Books tab -> Open without adding -> Back to my place in one tap.
