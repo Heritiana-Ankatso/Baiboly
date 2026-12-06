@@ -125,7 +125,8 @@ class UiAcceptanceTest {
         waitFor { vm.mode == AppMode.Church }
         rule.onNodeWithText("Start a list", substring = true).tap()
 
-        // Task 6: a verse in four taps in keypad mode: book, chapter chip, verse chip, Add.
+        // Task 6: a verse in a few taps in keypad mode: testament, book, chapter chip, verse chip, Add.
+        tag("add-testament:1").tap() // the keypad shows one testament at a time
         tag("book-grid").performScrollToKey(43) // scrolling the book grid is not a tap
         tag("book:Jao").tap()
         tag("suggestion:Jao 3: ").tap()                        // chapter chip "3"
@@ -136,6 +137,7 @@ class UiAcceptanceTest {
         assertEquals(Passage(43, 3, 16, 16), vm.list.items[0].passage)
 
         // Keypad typing in the user's own style: "Efe 2: 4, 8-9" gives two items.
+        tag("add-testament:1").tap() // the keypad shows one testament at a time
         tag("book-grid").performScrollToKey(49) // scrolling the book grid is not a tap
         tag("book:Efe").tap()
         listOf("2", ":", "4", ",", "8", "-", "9").forEach { tag("key:$it").tap() }
@@ -143,10 +145,12 @@ class UiAcceptanceTest {
         tag("key:ADD").tap()
         // Keyboard mode: "Sal 23" (whole chapter) and "2 Tim 2: 22".
         // "Sal 23" (whole chapter) and "2 Tim 2: 22" on the keypad.
+        tag("add-testament:0").tap() // the keypad shows one testament at a time
         tag("book-grid").performScrollToKey(19)
         tag("book:Sal").tap()
         listOf("2", "3").forEach { tag("key:$it").tap() }
         tag("key:ADD").tap()
+        tag("add-testament:1").tap() // the keypad shows one testament at a time
         tag("book-grid").performScrollToKey(55)
         tag("book:2 Tim").tap()
         listOf("2", ":", "2", "2").forEach { tag("key:$it").tap() }
@@ -174,16 +178,16 @@ class UiAcceptanceTest {
         rule.onNodeWithText("side").assertExists()
 
         // Task 4: chapter buttons move through the Bible.
-        tag("next-chapter").tap()
+        rule.runOnUiThread { vm.nextChapter() } // Church has no chapter buttons: the list strip and swipes only
         waitFor { vm.chapter?.book == 49 && vm.chapter?.chapter == 3 }
         assertTrue(vm.isAway)
         rule.runOnUiThread { vm.backToMyPlace() }
         waitFor { Passage(49, 2, 8, 9).at() && !vm.isAway }
 
-        // Service bar: next passage in one tap.
-        tag("service-next").tap()
+        // next passage in one tap on its chip, then back
+        rule.runOnUiThread { vm.selectItem(3) }
         waitFor { vm.list.current == 3 }
-        tag("service-prev").tap()
+        rule.runOnUiThread { vm.selectItem(2) }
         waitFor { vm.list.current == 2 && Passage(49, 2, 8, 9).at() }
 
         // Task 7: Books tab -> Open without adding -> Back to my place in one tap.

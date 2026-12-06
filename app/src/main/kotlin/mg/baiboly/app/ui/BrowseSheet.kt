@@ -190,10 +190,14 @@ fun BookGrid(available: List<Int>, onBook: (Int) -> Unit) {
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel(stringResource(R.string.old_testament)) }
         items(books.filter { it.isOldTestament }, key = { it.id }) { b ->
-            Key(b.abbr(lang) + if (b.isDeuterocanonical) " ✦" else "", Modifier.testTag("browse-book:${b.id}"), tonal = false) { onBook(b.id) }
+            val (bg, fg) = testamentColors(true)
+            Key(b.abbr(lang) + if (b.isDeuterocanonical) " ✦" else "", Modifier.testTag("browse-book:${b.id}"), container = bg, content = fg) { onBook(b.id) }
         }
         item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel(stringResource(R.string.new_testament)) }
-        items(books.filter { !it.isOldTestament }, key = { it.id }) { b -> Key(b.abbr(lang), Modifier.testTag("browse-book:${b.id}"), tonal = true) { onBook(b.id) } }
+        items(books.filter { !it.isOldTestament }, key = { it.id }) { b ->
+            val (bg, fg) = testamentColors(false)
+            Key(b.abbr(lang), Modifier.testTag("browse-book:${b.id}"), container = bg, content = fg) { onBook(b.id) }
+        }
     }
 }
 

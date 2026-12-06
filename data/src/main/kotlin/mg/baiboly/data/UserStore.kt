@@ -56,13 +56,9 @@ class UserStore(context: Context) : SQLiteOpenHelper(context, "user.db", null, S
         db.execSQL(
             "CREATE TABLE list_item(list_id INTEGER NOT NULL REFERENCES service_list(id) ON DELETE CASCADE, position INTEGER NOT NULL, " +
                 "book INTEGER NOT NULL, chapter INTEGER NOT NULL, verse_start INTEGER NOT NULL, verse_end INTEGER NOT NULL, " +
-                "is_side INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(list_id, position))"
+                "is_side INTEGER NOT NULL DEFAULT 0, end_chapter INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(list_id, position))"
         )
-        db.execSQL(
-            "CREATE TABLE recent_passage(book INTEGER NOT NULL, chapter INTEGER NOT NULL, verse_start INTEGER NOT NULL, " +
-                "verse_end INTEGER NOT NULL, opened_at INTEGER NOT NULL, PRIMARY KEY(book, chapter, verse_start, verse_end))"
-        )
-        db.execSQL("CREATE INDEX recent_by_time ON recent_passage(opened_at DESC)")
+        createRecent(db)
         db.execSQL(
             "CREATE TABLE note(id INTEGER PRIMARY KEY AUTOINCREMENT, book INTEGER NOT NULL, chapter INTEGER NOT NULL, " +
                 "verse_start INTEGER NOT NULL, verse_end INTEGER NOT NULL, text TEXT NOT NULL, created_at INTEGER NOT NULL)"
@@ -99,6 +95,15 @@ class UserStore(context: Context) : SQLiteOpenHelper(context, "user.db", null, S
 
     private fun Cursor.passage(i: Int) = Passage(getInt(i), getInt(i + 1), getInt(i + 2), getInt(i + 3))
 
+    /** A passage that may run across chapters: book, chapter, verse_start, verse_end, end_chapter (0 = the same chapter). */
+    private fun Cursor.passageAcross(i: Int): Passage {
+        val ec = getInt(i + 4)
+        return if (ec > getInt(i + 1)) Passage(getInt(i), getInt(i + 1), getInt(i + 2), getInt(i + 3), ec) else passage(i)
+    }
+
+    /** end_chapter as stored: 0 when the passage stays in its chapter. */
+    private fun ContentValues.putEnd(p: Passage) = put("end_chapter", if (p.isMultiChapter) p.endChapter else 0)
+
     // ------------------------------------------------------------ service lists
 
     fun createList(title: String, date: String): ServiceList {
@@ -113,9 +118,9 @@ class UserStore(context: Context) : SQLiteOpenHelper(context, "user.db", null, S
             if (c.moveToFirst()) c.getString(0) to c.getString(1) else null
         } ?: return null
         val items = db.rawQuery(
-            "SELECT book, chapter, verse_start, verse_end, is_side FROM list_item WHERE list_id=? ORDER BY position",
+            "SELECT book, chapter, verse_start, verse_end, end_chapter, is_side FROM list_item WHERE list_id=? ORDER BY position",
             arrayOf(id.toString()),
-        ).use { c -> buildList { while (c.moveToNext()) add(ListItem(c.passage(0), c.getInt(4) != 0)) } }
+        ).use { c -> buildList { while (c.moveToNext()) add(ListItem(c.passageAcross(0), c.getInt(5) != 0)) } }
         val cur = if (items.isEmpty()) -1 else current.coerceIn(0, items.lastIndex)
         return ServiceList(id, head.first, head.second, items, cur)
     }
@@ -131,7 +136,7 @@ class UserStore(context: Context) : SQLiteOpenHelper(context, "user.db", null, S
                 db.insert("list_item", null, ContentValues().apply {
                     put("list_id", list.id); put("position", i)
                     put("book", it.passage.book); put("chapter", it.passage.chapter)
-                    put("verse_start", it.passage.verseStart); put("verse_end", it.passage.verseEnd)
+                    put("verse_start", it.passage.verseStart); put("verse_end", it.passage.verseEnd); putEnd(it.passage)
                     put("is_side", if (it.isSide) 1 else 0)
                 })
             }
@@ -170,7 +175,7 @@ class UserStore(context: Context) : SQLiteOpenHelper(context, "user.db", null, S
 
     fun touchRecent(p: Passage, at: Long = System.currentTimeMillis()) {
         db.insertWithOnConflict("recent_passage", null, ContentValues().apply {
-            put("book", p.book); put("chapter", p.chapter); put("verse_start", p.verseStart); put("verse_end", p.verseEnd)
+            put("book", p.book); put("chapter", p.chapter); put("verse_start", p.verseStart); put("verse_end", p.verseEnd); putEnd(p)
             put("opened_at", at)
         }, SQLiteDatabase.CONFLICT_REPLACE)
         // keep the table small
@@ -178,9 +183,9 @@ class UserStore(context: Context) : SQLiteOpenHelper(context, "user.db", null, S
     }
 
     fun recent(limit: Int = 200): List<RecentPassage> = db.rawQuery(
-        "SELECT book, chapter, verse_start, verse_end, opened_at FROM recent_passage ORDER BY opened_at DESC LIMIT ?",
+        "SELECT book, chapter, verse_start, verse_end, end_chapter, opened_at FROM recent_passage ORDER BY opened_at DESC LIMIT ?",
         arrayOf(limit.toString()),
-    ).use { c -> buildList { while (c.moveToNext()) add(RecentPassage(c.passage(0), c.getLong(4))) } }
+    ).use { c -> buildList { while (c.moveToNext()) add(RecentPassage(c.passageAcross(0), c.getLong(5))) } }
 
     fun clearHistory() {
         db.delete("recent_passage", null, null)
@@ -338,7 +343,7 @@ class UserStore(context: Context) : SQLiteOpenHelper(context, "user.db", null, S
     }
 
     companion object {
-        const val SCHEMA_VERSION = 2
+        const val SCHEMA_VERSION = 3
 
         /** Sermon notes (kind "sermon", Church mode) and studies (kind "study", Study mode). */
         private fun createDocuments(db: SQLiteDatabase) {
@@ -350,9 +355,33 @@ class UserStore(context: Context) : SQLiteOpenHelper(context, "user.db", null, S
             db.execSQL("CREATE INDEX document_by_date ON document(kind, date DESC)")
         }
 
+        /** Recently opened passages; end_chapter (0 = the passage stays in its chapter) is part of the key. */
+        private fun createRecent(db: SQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE recent_passage(book INTEGER NOT NULL, chapter INTEGER NOT NULL, verse_start INTEGER NOT NULL, " +
+                    "verse_end INTEGER NOT NULL, end_chapter INTEGER NOT NULL DEFAULT 0, opened_at INTEGER NOT NULL, " +
+                    "PRIMARY KEY(book, chapter, verse_start, verse_end, end_chapter))"
+            )
+            db.execSQL("CREATE INDEX recent_by_time ON recent_passage(opened_at DESC)")
+        }
+
+        /** Passages across chapters: list items and the history gain end_chapter. */
+        private fun passagesAcrossChapters(db: SQLiteDatabase) {
+            db.execSQL("ALTER TABLE list_item ADD COLUMN end_chapter INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("DROP INDEX IF EXISTS recent_by_time")
+            db.execSQL("ALTER TABLE recent_passage RENAME TO recent_passage_old")
+            createRecent(db)
+            db.execSQL(
+                "INSERT INTO recent_passage(book, chapter, verse_start, verse_end, opened_at) " +
+                    "SELECT book, chapter, verse_start, verse_end, opened_at FROM recent_passage_old"
+            )
+            db.execSQL("DROP TABLE recent_passage_old")
+        }
+
         /** schema version -> step that brings the previous version up to it. */
         private val MIGRATIONS: Map<Int, (SQLiteDatabase) -> Unit> = mapOf(
             2 to ::createDocuments,
+            3 to ::passagesAcrossChapters,
         )
 
         /** Parent tables first. */

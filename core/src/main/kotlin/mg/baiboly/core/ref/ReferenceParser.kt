@@ -57,6 +57,11 @@ object ReferenceParser {
     private val numberedBook = Regex("^([1-3])\\s*(\\p{L}.*)$")
     private val chapterSpec = Regex("^(\\d+)\\s*(?:[:.]\\s*(.*))?$")
     private val rangeSpec = Regex("^(\\d+)(?:\\s*[-–—]\\s*(\\d+))?$")
+    /** "23-9: 6": from verse 23 of this chapter to verse 6 of chapter 9. */
+    private val crossSpec = Regex("^(\\d+)\\s*[-–—]\\s*(\\d+)\\s*[:.]\\s*(\\d+)$")
+    private val crossOpen = Regex("^(\\d+)\\s*[-–—]\\s*(\\d+)\\s*[:.]\\s*$")
+    /** "8-9": whole chapters 8 to 9. */
+    private val chaptersSpec = Regex("^(\\d+)\\s*[-–—]\\s*(\\d*)$")
 
     fun parse(input: String): ParseResult {
         val text = input.trim()
@@ -89,6 +94,19 @@ object ReferenceParser {
     }
 
     private fun parseChapterSpec(book: BookInfo, spec: String, out: MutableList<Passage>): ParseError? {
+        chaptersSpec.find(spec)?.let { r ->
+            val from = r.groupValues[1].toIntOrNull() ?: return ParseError.Syntax(spec)
+            val maxChapter = Canon.chapterCount(book.id)
+            if (from < 1 || from > maxChapter) return ParseError.ChapterOutOfRange(book.id, from, maxChapter)
+            val toText = r.groupValues[2]
+            if (toText.isEmpty()) return ParseError.Incomplete
+            val to = toText.toIntOrNull() ?: return ParseError.Syntax(spec)
+            if (to > maxChapter) return ParseError.ChapterOutOfRange(book.id, to, maxChapter)
+            if (to < from) return ParseError.ReversedRange(book.id, from, from, to)
+            out += if (to == from) Passage(book.id, from)
+            else Passage(book.id, from, 1, Canon.verseCount(book.id, to), to)
+            return null
+        }
         val m = chapterSpec.find(spec) ?: return ParseError.Syntax(spec)
         val chapter = m.groupValues[1].toIntOrNull() ?: return ParseError.Syntax(spec)
         val maxChapter = Canon.chapterCount(book.id)
@@ -102,9 +120,26 @@ object ReferenceParser {
         if (verses.isEmpty()) return ParseError.Incomplete
         val maxVerse = Canon.verseCount(book.id, chapter)
         val ranges = mutableListOf<IntRange>()
+        var crossing: Passage? = null
         val parts = verses.split(',')
         for ((i, raw) in parts.withIndex()) {
             val p = raw.trim()
+            if (crossOpen.matches(p)) return if (i == parts.lastIndex) ParseError.Incomplete else ParseError.Syntax(",")
+            val x = crossSpec.find(p)
+            if (x != null) {
+                // a range that runs into a later chapter ends the segment: what follows would be in that chapter
+                if (i != parts.lastIndex) return ParseError.Syntax(",")
+                val from = x.groupValues[1].toInt()
+                val endChapter = x.groupValues[2].toInt()
+                val to = x.groupValues[3].toInt()
+                if (from < 1 || from > maxVerse) return ParseError.VerseOutOfRange(book.id, chapter, from, maxVerse)
+                if (endChapter > maxChapter) return ParseError.ChapterOutOfRange(book.id, endChapter, maxChapter)
+                if (endChapter <= chapter) return ParseError.Syntax(p)
+                val maxEnd = Canon.verseCount(book.id, endChapter)
+                if (to < 1 || to > maxEnd) return ParseError.VerseOutOfRange(book.id, endChapter, to, maxEnd)
+                crossing = Passage(book.id, chapter, from, to, endChapter)
+                continue
+            }
             if (p.isEmpty() || p.endsWith("-") || p.endsWith("–")) {
                 return if (i == parts.lastIndex) ParseError.Incomplete else ParseError.Syntax(",")
             }
@@ -117,6 +152,7 @@ object ReferenceParser {
             ranges += from..to
         }
         out += mergeRanges(ranges).map { Passage(book.id, chapter, it.first, it.last) }
+        crossing?.let { out += it }
         return null
     }
 
@@ -249,9 +285,16 @@ object ReferenceParser {
         val versesPart = restTrim.substring(colon + 1)
         val tokenStart = versesPart.indexOfLast { it == ',' || it == '-' || it == '–' || it == ':' } + 1
         val token = versesPart.substring(tokenStart)
+        // "8: 23-9: 6": after the second colon the verses are those of chapter 9
+        var verseChapter = chapter
+        if (versesPart.indexOf(':') in 0 until tokenStart) {
+            val before = versesPart.substring(0, tokenStart - 1)
+            before.substring(before.indexOfLast { it == ',' || it == '-' || it == '–' } + 1).trim().toIntOrNull()
+                ?.takeIf { versesPart[tokenStart - 1] == ':' }?.let { verseChapter = it }
+        }
         val tokenTrim = token.trimStart()
         if (!tokenTrim.all { it.isDigit() }) return Stage.None(input)
         val headEnd = restOffset + colon + 1 + tokenStart + (token.length - tokenTrim.length)
-        return Stage.Verse(input.substring(0, headEnd), b, chapter, tokenTrim)
+        return Stage.Verse(input.substring(0, headEnd), b, verseChapter, tokenTrim)
     }
 }

@@ -15,6 +15,8 @@ A free, silent Malagasy Bible for Android that works fully offline, built for tw
 
 **Navigation.** Standard Android patterns: a bottom navigation bar for the main pages, the chapter title opens the books (Old / New Testament tabs, then a chapter grid), the translation chip switches text, the gear opens Settings. *Library* gathers Notes, Highlights, History and Lists in tabs. Selecting verses replaces the tabs with an icon action bar (Copy, Note, Highlight, …).
 
+**Passages in the service list.** A passage may run across chapters: type *Isa 8: 23-9: 6* (or *Mat 5-7* for whole chapters) and it is one item in the list, opened as one text with both chapters, the shading continuing into the second. The ⋮ menu of the list strip has *Show only the passage*, the same switch as Settings › Page layout: the verses of the passage alone, without the chapter around them (a small chapter title marks where a later chapter begins); off, the passage is shaded within its chapters. *Books* always opens whole chapters.
+
 **Reading texts:**
 
 | Language | Translation | Style | Licence |

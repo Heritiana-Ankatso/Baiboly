@@ -421,6 +421,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Continuous reading (default): the chapters before and after, so the text runs on without a break. */
     var continuousReading by mutableStateOf(prefs.getBoolean("continuous_reading", true))
         private set
+    /**
+     * A passage that runs across chapters ("Isa 8: 23-9: 6") loads every chapter it touches, the one being read
+     * included, so the reader can show them one after the other. Empty for any other passage.
+     */
+    var spanBlocks by mutableStateOf<List<ChapterBlock>>(emptyList())
+        private set
     var previousBlock by mutableStateOf<ChapterBlock?>(null)
         private set
     var nextBlock by mutableStateOf<ChapterBlock?>(null)
@@ -436,6 +442,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun changePassageOnly(on: Boolean) {
         passageOnly = on
         prefs.edit().putBoolean("passage_only", on).apply()
+        scrollRequest++ // the text changes under the reader: back to the start of the passage
     }
 
     fun changeContinuousReading(on: Boolean) {
@@ -512,7 +519,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val b = prefs.getInt("focus_book", 0)
         if (b == 0) return null
         return runCatching {
-            Passage(b, prefs.getInt("focus_chapter", 1), prefs.getInt("focus_start", 0), prefs.getInt("focus_end", 0))
+            val chapter = prefs.getInt("focus_chapter", 1)
+            Passage(b, chapter, prefs.getInt("focus_start", 0), prefs.getInt("focus_end", 0), prefs.getInt("focus_end_chapter", 0).takeIf { it > chapter } ?: chapter)
         }.getOrNull()
     }
 
@@ -547,6 +555,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .putInt("focus_chapter", f?.chapter ?: 0)
             .putInt("focus_start", f?.verseStart ?: 0)
             .putInt("focus_end", f?.verseEnd ?: 0)
+            .putInt("focus_end_chapter", f?.endChapter ?: 0)
             .apply()
     }
 
@@ -604,14 +613,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             // the neighbours with it, all set at once: the reader never shows the old neighbours beside the new chapter
             val (p, n) = if (continuousReading) neighboursOf(tid, loc.book, loc.chapter) else null to null
+            val span = spanNeeded(loc)?.let { chapters ->
+                listOf(ChapterBlock(text, hl, notes)) + chapters.drop(1).mapNotNull { blockOf(tid, loc.book, it) }
+            }.orEmpty()
             neighbourJob?.cancel()
             chapter = text
             chapterHighlights = hl
             chapterNotes = notes
+            spanBlocks = span
             previousBlock = p; nextBlock = n
             scrollRequest++
         }
     }
+
+    /** The chapters a passage across chapters touches, when [loc] is at its first; else null. */
+    private fun spanNeeded(loc: ReaderLocation): List<Int>? =
+        loc.focus?.takeIf { it.isMultiChapter && it.book == loc.book && it.chapter == loc.chapter }?.chapters?.toList()
 
     private suspend fun blockOf(tid: String, book: Int, chapter: Int): ChapterBlock? = withContext(io) {
         runCatching { ChapterBlock(bible.chapter(tid, book, chapter), user.highlightsIn(book, chapter), user.notesIn(book, chapter)) }.getOrNull()
@@ -643,6 +660,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val cur = chapter ?: return
         if (cur.book == book && cur.chapter == chapterNo) return
         val here = ChapterBlock(cur, chapterHighlights, chapterNotes)
+        val inSpan = spanBlocks.indexOfFirst { it.text.book == book && it.text.chapter == chapterNo }
+        if (inSpan >= 0) {
+            // within a passage across chapters: the passage stays, the chapter being read changes
+            val fresh = spanBlocks.map { if (it.text.book == cur.book && it.text.chapter == cur.chapter) here else it }
+            val to = fresh[inSpan]
+            neighbourJob?.cancel()
+            spanBlocks = fresh
+            chapter = to.text
+            chapterHighlights = to.highlights
+            chapterNotes = to.notes
+            previousBlock = fresh.getOrNull(inSpan - 1)
+            nextBlock = fresh.getOrNull(inSpan + 1)
+            location = ReaderLocation(book, chapterNo, location.focus)
+            persistState()
+            if (continuousReading && (previousBlock == null || nextBlock == null)) neighbourJob = viewModelScope.launch {
+                val (pb, nb) = neighboursOf(to.text.translation, book, chapterNo)
+                if (chapter == to.text) { if (previousBlock == null) previousBlock = pb; if (nextBlock == null) nextBlock = nb }
+            }
+            return
+        }
         val target: ChapterBlock
         val forward: Boolean
         val n = nextBlock; val p = previousBlock
@@ -650,6 +687,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         else if (p != null && p.text.book == book && p.text.chapter == chapterNo) { target = p; forward = false }
         else return
         neighbourJob?.cancel()
+        spanBlocks = emptyList() // out of the passage: its focus goes with this move
         chapter = target.text
         chapterHighlights = target.highlights
         chapterNotes = target.notes
@@ -686,7 +724,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun go(loc: ReaderLocation, remember: Passage?) {
         focusDismissed = false
-        val sameChapter = chapter?.let { it.book == loc.book && it.chapter == loc.chapter && it.translation == translationId } == true
+        val sameChapter = chapter?.let { it.book == loc.book && it.chapter == loc.chapter && it.translation == translationId } == true &&
+            (spanNeeded(loc) ?: emptyList<Int>()) == spanBlocks.map { it.text.chapter }
         location = loc
         persistState()
         if (sameChapter) scrollRequest++ else loadChapter()
@@ -733,7 +772,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val isAway: Boolean
         get() {
             val item = list.currentItem ?: return false
-            return location.focus != item.passage || location.book != item.passage.book || location.chapter != item.passage.chapter
+            return location.focus != item.passage || location.book != item.passage.book || location.chapter !in item.passage.chapters
         }
 
     /** Returns to the list's current passage (the first swipe after leaving it does the same). */
@@ -1454,12 +1493,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun documentsCiting(p: Passage): List<mg.baiboly.data.NoteDocument> = withContext(io) {
         user.documents().filter { d ->
             val linked = mg.baiboly.core.notes.NoteMarkup.targets(d.body).any { t ->
-                t is mg.baiboly.core.notes.LinkTarget.Verse && t.passage.book == p.book && t.passage.chapter == p.chapter &&
-                    (p.isWholeChapter || t.passage.isWholeChapter || (t.passage.verseStart <= p.verseEnd && t.passage.verseEnd >= p.verseStart))
+                t is mg.baiboly.core.notes.LinkTarget.Verse && t.passage.overlaps(p)
             }
-            linked || mg.baiboly.core.ref.ReferenceParser.parse(d.passages).passages.any { q ->
-                q.book == p.book && q.chapter == p.chapter && (p.isWholeChapter || q.isWholeChapter || (q.verseStart <= p.verseEnd && q.verseEnd >= p.verseStart))
-            }
+            linked || mg.baiboly.core.ref.ReferenceParser.parse(d.passages).passages.any { q -> q.overlaps(p) }
         }
     }
 
@@ -1753,6 +1789,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     suspend fun versesText(p: Passage, translation: String = translationId): String = withContext(io) {
+        if (p.isMultiChapter) return@withContext p.chapters.joinToString(" ") { ch ->
+            val r = p.versesIn(ch, 999)!!
+            bible.verses(translation, p.book, ch, r.first, r.last).joinToString(" ") { "${it.verse} ${it.text}" }
+        }
         bible.verses(translation, p.book, p.chapter, p.verseStart, p.verseEnd)
             .joinToString(" ") { if (p.verseStart != p.verseEnd || p.isWholeChapter) "${it.verse} ${it.text}" else it.text }
     }
