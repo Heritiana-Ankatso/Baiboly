@@ -23,6 +23,13 @@ passage, and the French wording should be read by a French speaker. `check_refs.
 (KJV versification), not that they are the right answer. Still missing for the 300-500 target: Malagasy (out of scope for
 now) and a larger share of ambiguous and mixed-up queries.
 
+## Forum set (`forum_en.jsonl`)
+
+16 English queries from Stack Exchange (CC BY-SA 4.0; source link, author and licence in each row), `expected` taken from the accepted
+answer, `status: candidate`. Collected from the cloud container, which can reach Stack Exchange but not Reddit (HTTP 403): Reddit and other
+forums remain to be collected from a browser on the maintainer's machine. Measure with
+`python3 tools/finder/eval_forum.py FINDER.db TEXT.db TOKENIZER.json` (see `docs/finder-benchmark.md`).
+
 ## Retellings (English + French + Malagasy)
 
 `retell_en_fr_mg.jsonl`: 20 well-known stories told in everyday words, avoiding the Bible's own wording ("A kid kills a
