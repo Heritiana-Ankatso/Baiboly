@@ -71,6 +71,8 @@ class DataAcceptanceTest {
         fun v(b: Int, c: Int, n: Int) = bible.verses("mg1865", b, c, n, n).single().text
         // John 1:15 was cut off at "Izay avy" in the source
         assertTrue(v(43, 1, 15).endsWith("Izay avy ao aoriako dia efa tonga eo alohako, satria talohako Izy."), v(43, 1, 15))
+        // Hosea 10:5 was cut off at "Fa ny olony mitomany azy," in the source
+        assertTrue(v(28, 10, 5).endsWith("fa lasan-ko babo izany."), v(28, 10, 5))
         // "masina" (holy) has no accent...
         assertTrue(v(43, 19, 36).contains("ny Soratra Masina hoe"), v(43, 19, 36))
         assertTrue(v(44, 9, 17).endsWith("ny Fanahy Masina ianao."), v(44, 9, 17))
