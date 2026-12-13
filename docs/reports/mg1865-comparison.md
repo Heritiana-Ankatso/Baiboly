@@ -26,7 +26,7 @@ Status: **partial**. No text in the app was changed. Corrections need a third wi
 | Class | Verses | Meaning |
 |---|---|---|
 | Identical after normalisation | 29,333 | Agree |
-| Diacritics or spacing only | 1,143 | Orthography: the app keeps the 1865 accents (`masìna`, `seïra`, `refaïta`, `terỳ`); nybaiboly drops them. **Not treated as mistakes.** |
+| Diacritics or spacing only | 1,143 | Orthography: the source writes `masìna`, `seïra`, `refaïta`, `terỳ`; nybaiboly drops the accents. Since data version 14 the accent on *masina* (holy) is removed by `tools/mg1865_fixes.py`, keeping it only in the polite *masìna ianao* (see `mg1865-corrections.md`); the other accents are kept. |
 | Substantive, after removing nybaiboly artefacts | 107 | Doubtful; listed in `mg1865-review.tsv` |
 | No counterpart found on nybaiboly | 236 | Mostly Psalms with a numbering shift; listed with status `no-counterpart` |
 

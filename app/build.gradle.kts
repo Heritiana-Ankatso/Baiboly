@@ -91,6 +91,9 @@ val bibleData by tasks.registering(Exec::class) {
     inputs.file(rootProject.file("tools/build_data.py"))
     inputs.file(rootProject.file("tools/packs.py"))
     inputs.file(rootProject.file("tools/abbreviations.tsv"))
+    inputs.file(rootProject.file("tools/mg1865_fixes.py"))
+    inputs.file(rootProject.file("tools/mg1865_corrections.tsv"))
+    inputs.file(rootProject.file("tools/mg1865_suspected_cuts.tsv"))
     outputs.dir(assets)
     // The optional downloads (other texts, Hebrew and Greek, commentaries) are
     // written to src/debug/assets: debug builds and the tests keep them inside
