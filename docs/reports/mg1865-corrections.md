@@ -12,8 +12,8 @@ Kept as *masìna* (polite request): Genesis 12:13, Genesis 13:9, Genesis 16:2, G
 
 | Verse | Status | Evidence |
 |---|---|---|
-| John 1:15 | corrected | Cut off in every digital copy (CrossWire, GitHub USFM, bible.com MG1865). End restored from the Malagasy revised text (bible.com MRV: "ao aorianako dia efa tonga eo alohako satria talohako Izy"), in the 1865 spelling of John 1:27 and 1:30 ("aoriako", comma before "satria"). To be checked against a printed 1865 Bible. |
-| Hosea 10:5 | corrected | Cut off in every digital copy. End taken from the repository owner's printed Bible (13 Dec 2026), written with the source's apostrophe style. |
-| Judges 11:27 | corrected | Cut off in every digital copy. End taken from the repository owner's printed Bible (13 Dec 2026), written with the source's apostrophe style and its spelling Isiraely (the printed copy reads Israely). |
+| John 1:15 | corrected | Cut off in every digital copy of the CrossWire transcription (CrossWire, GitHub USFM, bible.com MG1865). The ending matches the Baiboly Protestanta Malagasy (bible.com, MBP) word for word, the edition that also matches the printed Bible for Hosea 10:5 and Judges 11:27. |
+| Hosea 10:5 | corrected | Cut off in every digital copy. End taken from the repository owner's printed Bible (13 Dec 2026), written with the source's apostrophe style. Matches the Baiboly Protestanta Malagasy (bible.com, MBP). |
+| Judges 11:27 | corrected | Cut off in every digital copy. End taken from the repository owner's printed Bible (13 Dec 2026), written with the source's apostrophe style and its spelling Isiraely (the printed copy reads Israely). Matches the Baiboly Protestanta Malagasy (bible.com, MBP). |
 
 The build compares every verse with the KJV and stops when a new verse looks cut off (much shorter, no closing punctuation, next verse starting a new sentence).
