@@ -76,6 +76,12 @@ android {
             it.forkEvery = 1 // Robolectric resets preferences but not SQLite files between tests
             // a failing assertion's message (not only its file and line) in the CI log
             it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; events("failed") }
+            // CI fetches Robolectric's Android jars beforehand (tools/fetch_robolectric_jars.sh) and passes
+            // -Probolectric.jarsDir: Robolectric then uses them offline instead of downloading them during the tests
+            providers.gradleProperty("robolectric.jarsDir").orNull?.let { dir ->
+                it.systemProperty("robolectric.offline", "true")
+                it.systemProperty("robolectric.dependency.dir", dir)
+            }
         }
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
