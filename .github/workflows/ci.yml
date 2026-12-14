@@ -49,8 +49,15 @@ jobs:
           # bible.db, study.db and library.db only in src/main; the packs in src/debug and build/packs
           if ls app/src/main/assets/databases | grep -E '^(text-|commentary-|original\.db)'; then exit 1; fi
           python3 -c "import json; m=json.load(open('app/src/main/assets/databases/manifest.json')); p=json.load(open('app/src/main/assets/databases/packs.json')); assert sorted(m['files'])==['bible.db','library.db','study.db'], m; assert len(p['packs'])>0 and all(x['url'].startswith('https://') for x in p['packs'])"
+      # Robolectric's Android jars, checked by SHA-256: kept between runs so the tests never download them
+      - uses: actions/cache@v4
+        with:
+          path: ~/robolectric-jars
+          key: robolectric-jars-${{ hashFiles('gradle/robolectric-jars.txt') }}
+      - name: Robolectric jars (fetched with retries, kept between runs)
+        run: bash tools/fetch_robolectric_jars.sh ~/robolectric-jars
       - name: Tests
-        run: ./gradlew :core:test :app:testDebugUnitTest --console=plain
+        run: ./gradlew :core:test :app:testDebugUnitTest --console=plain -Probolectric.jarsDir="$HOME/robolectric-jars"
       - name: Debug build
         run: ./gradlew :app:assembleDebug --console=plain
       - name: Test reports
