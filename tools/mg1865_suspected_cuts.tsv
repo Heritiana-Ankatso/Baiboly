@@ -1,0 +1,3 @@
+# Verses that tools/mg1865_fixes.py find_cut_verses() reports as cut off mid-sentence and that are not
+# corrected yet, because their 1865 wording is not known here. The build stops on any other such verse.
+book	chapter	verse	note

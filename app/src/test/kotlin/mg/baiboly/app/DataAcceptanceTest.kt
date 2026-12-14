@@ -66,6 +66,37 @@ class DataAcceptanceTest {
         assertTrue(bible.search("lsg1910", "eternel").any { it.text.contains("Éternel") })
     }
 
+    /** Corrections to the 1865 transcription (tools/mg1865_fixes.py, tools/mg1865_corrections.tsv). */
+    @Test fun mg1865_transcriptionCorrections() {
+        fun v(b: Int, c: Int, n: Int) = bible.verses("mg1865", b, c, n, n).single().text
+        // John 1:15 was cut off at "Izay avy" in the source
+        assertTrue(v(43, 1, 15).endsWith("Izay avy ao aoriako dia efa tonga eo alohako, satria talohako Izy."), v(43, 1, 15))
+        // Hosea 10:5 was cut off at "Fa ny olony mitomany azy," in the source
+        assertTrue(v(28, 10, 5).endsWith("fa lasan-ko babo izany."), v(28, 10, 5))
+        // Judges 11:27 was cut off at "fa miady amiko;" in the source
+        assertTrue(v(7, 11, 27).endsWith("ny taranak’ i Amona anio."), v(7, 11, 27))
+        // "masina" (holy) has no accent...
+        assertTrue(v(43, 19, 36).contains("ny Soratra Masina hoe"), v(43, 19, 36))
+        assertTrue(v(44, 9, 17).endsWith("ny Fanahy Masina ianao."), v(44, 9, 17))
+        assertTrue(v(3, 19, 2).contains("Aoka ho masina ianareo, satria masina Aho"), v(3, 19, 2))
+        assertTrue(v(3, 20, 7).startsWith("Dia manamasina ny tenanareo"), v(3, 20, 7))
+        // ...but the polite "masìna ianao" (please) keeps it
+        assertTrue(v(1, 12, 13).startsWith("Masìna ianao, lazao"), v(1, 12, 13))
+        assertTrue(v(11, 17, 10).contains("Masìna hianao"), v(11, 17, 10))
+        // and no other "masìna" is left anywhere
+        val polite = Regex("[Mm]asìna,?\\s+h?ianao|[Mm]asìna,?\\s+h?ianareo")
+        dbs.get("bible.db").rawQuery(
+            "SELECT book, chapter, verse, text FROM verse WHERE translation='mg1865' AND text LIKE '%asìna%'", null,
+        ).use { c ->
+            while (c.moveToNext()) {
+                val t = c.getString(3)
+                assertTrue("asìna" !in polite.replace(t, ""), "${c.getInt(0)} ${c.getInt(1)}:${c.getInt(2)} $t")
+            }
+        }
+        dbs.get("bible.db").rawQuery("SELECT count(*) FROM heading WHERE translation='mg1865' AND text LIKE '%asìna%'", null)
+            .use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+    }
+
     @Test fun task13_studyData() {
         val study = StudyRepository(dbs)
         val v = study.verse(VerseRef(55, 2, 25))
