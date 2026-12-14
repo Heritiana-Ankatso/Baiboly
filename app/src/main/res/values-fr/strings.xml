@@ -196,6 +196,7 @@
     <string name="whats_new_ok">Fermer</string>
     <string name="updates_hint">Les mises à jour s’installent par-dessus l’application, depuis l’application, et conservent vos listes, notes, surlignages, réglages et Bibles téléchargées. Les nouvelles versions sont publiées sur la page GitHub du projet (Releases).</string>
     <string-array name="whats_new_items">
+        <item>Malgache 1865 : « masina » (saint) n’a plus d’accent fautif (Soratra Masina, Fanahy Masina ; « Masìna ianao », s’il vous plaît, le garde), et Jaona 1:15, Mpitsara 11:27 et Hosea 10:5 ne sont plus coupés.</item>
         <item>Un passage de la liste peut s’étendre sur plusieurs chapitres : tapez « Isa 8: 23-9: 6 » (ou « Mat 5-7 ») et il s’ouvre comme un seul texte.</item>
         <item>Le menu ⋮ de la liste propose « Afficher seulement le passage » : ces versets seuls, sans le chapitre autour.</item>
         <item>Mode Église : la rangée de passages en bas et les boutons de chapitre flottants ont disparu ; utilisez la liste ou glissez.</item>
