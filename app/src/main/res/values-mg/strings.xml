@@ -198,6 +198,7 @@
     <string name="whats_new_ok">Hidio</string>
     <string name="updates_hint">Mipetraka eo ambonin’ny fampiharana ny fanavaozana, avy ao anatin’ny fampiharana ihany, ary tsy mamafa ny lisitra, ny fanamarihana, ny voaloko, ny fikiranao ary ny Baiboly nalainao. Ao amin’ny pejy GitHub an’ny tetikasa (Releases) no mivoaka ny versiona vaovao.</string>
     <string-array name="whats_new_items">
+        <item>Baiboly 1865: voahitsy ny “masina”, tsy misy tsindry intsony (Soratra Masina, Fanahy Masina; ny “Masìna ianao” ihany no mitazona azy), ary tsy tapaka intsony ny Jaona 1:15, Mpitsara 11:27 ary Hosea 10:5.</item>
         <item>Afaka mihoatra ny toko iray ny andalana ao amin’ny lisitra: soraty hoe “Isa 8: 23-9: 6” (na “Mat 5-7”) dia mivoaka ho lahatsoratra iray.</item>
         <item>Ao amin’ny ⋮ an’ny lisitra: “Ireo andininy voafidy ihany no aseho”, tsy misy ny toko manodidina.</item>
         <item>Fiangonana: ny andalana ambany sy ny bokotra toko mitsingevana dia tsy misy intsony; ampiasao ny lisitra ambony na ahintsano.</item>

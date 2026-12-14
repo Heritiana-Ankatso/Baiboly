@@ -1,3 +1,10 @@
+## Baiboly 1.17.1
+
+**Install:** update from Settings › Updates › *Download and install*, or download the APK below. Your lists, notes, highlights, settings and downloaded Bibles are kept. The Malagasy 1865 text inside the app is replaced on update; the optional downloads stay those of *data-16*.
+
+* **Malagasy 1865: *masina* without the wrong accent.** Every digital copy of the 1865 Bible writes *masìna* everywhere. *Masina* (holy) now has no accent: *Soratra Masina*, *Fanahy Masina*, *Aoka ho masina ianareo* (931 words in 819 verses). The accent stays only in the polite *Masìna ianao* (please), in 122 verses.
+* **Three verses are whole again.** Jaona 1:15, Mpitsara 11:27 and Hosea 10:5 were cut off mid-sentence in the digital 1865 text. Their endings were checked against a printed Bible and the *Baiboly Protestanta Malagasy*. The list of corrections is in *docs/reports/mg1865-corrections.md*.
+
 ## Baiboly 1.17.0
 
 **Install:** update from Settings › Updates › *Download and install*, or download the APK below. Your lists, notes, highlights, settings and downloaded Bibles are kept (the lists and history database gains one field in an automatic update). No data change: the optional downloads stay those of *data-16*.
